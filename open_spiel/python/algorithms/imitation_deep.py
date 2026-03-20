@@ -1,0 +1,435 @@
+# Copyright 2019 DeepMind Technologies Limited
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#      http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+"""Behavior Cloning for Ex²PSRO exploration policy (PyTorch version).
+
+Replaces the original TF implementation. Keeps the same external interface:
+  - add_trajectory(), add_transition()
+  - learn()
+  - step() → StepOutput(action, probs)
+  - get_action_probs() [NEW: for SAC KL computation]
+"""
+
+import collections
+import random
+import numpy as np
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+from itertools import product
+
+from open_spiel.python import rl_agent
+from open_spiel.python.algorithms.psro_v2 import utils
+
+Transition = collections.namedtuple(
+    "Transition",
+    "info_state action reward ret")
+
+ILLEGAL_ACTION_LOGITS_PENALTY = -1e9
+
+
+class MLP(nn.Module):
+    """Simple feedforward network matching OpenSpiel's simple_nets.MLP."""
+
+    def __init__(self, input_size, hidden_sizes, output_size):
+        super().__init__()
+        layers = []
+        prev_size = input_size
+        for h in hidden_sizes:
+            layers.append(nn.Linear(prev_size, h))
+            layers.append(nn.ReLU())
+            prev_size = h
+        layers.append(nn.Linear(prev_size, output_size))
+        self.net = nn.Sequential(*layers)
+
+    def forward(self, x):
+        if not isinstance(x, torch.Tensor):
+            x = torch.tensor(x, dtype=torch.float32)
+        return self.net(x)
+
+
+class SimpleReplayBuffer:
+    """Minimal replay buffer replacing OpenSpiel's ReplayBuffer."""
+
+    def __init__(self):
+        self._data = []
+
+    def add(self, item):
+        self._data.append(item)
+
+    def sample(self, count):
+        count = min(count, len(self._data))
+        return random.sample(self._data, count)
+
+    def reset(self):
+        self._data = []
+
+    def __len__(self):
+        return len(self._data)
+
+
+class Imitation(rl_agent.AbstractAgent):
+    """Behavior Cloning implemented with feedforward network (PyTorch)."""
+
+    def __init__(self,
+                 player_id,
+                 consensus_kwargs,
+                 num_actions,
+                 state_representation_size,
+                 num_players,
+                 turn_based,
+                 prev_policy,
+                 policy_constraint,
+                 exploration_policy_type):
+
+        self._kwargs = locals()
+        self._is_turn_based = turn_based
+        self._exploration_policy_type = exploration_policy_type
+
+        self.player_id = player_id
+        self.symmetric = consensus_kwargs["symmetric"]
+        self._num_actions = num_actions
+        self.state_representation_size = state_representation_size
+        self.joint_action = consensus_kwargs["joint_action"]
+        self.num_players = num_players
+
+        self.mode = consensus_kwargs["imitation_mode"]
+
+        self.epochs = consensus_kwargs["training_epochs"]
+        self.minimum_entropy = consensus_kwargs["minimum_entropy"]
+        self.lr = consensus_kwargs["deep_network_lr"]
+        self.batch = consensus_kwargs["batch_size"]
+        self.hidden_layer_size = consensus_kwargs["hidden_layer_size"]
+        self.n_hidden_layers = consensus_kwargs["n_hidden_layers"]
+        self.discount_factor = consensus_kwargs["discount"]
+
+        self.layer_sizes = [self.hidden_layer_size] * self.n_hidden_layers
+
+        # Joint action space mappings
+        self.player_marginal_indices = [
+            [[] for _ in range(num_actions)] for _ in range(num_players)]
+        self.joint_index_to_joint_actions = {}
+
+        all_actions = list(product(list(range(num_actions)), repeat=num_players))
+        for joint_action in all_actions:
+            joint_action_index = self._calculate_joint_action_index(
+                np.array(joint_action).reshape(1, -1))
+            for p in range(num_players):
+                marginalized_action = joint_action[p]
+                self.player_marginal_indices[p][marginalized_action].append(
+                    int(joint_action_index[0][0]))
+            self.joint_index_to_joint_actions[
+                joint_action_index[0][0]] = joint_action
+        self.player_marginal_indices = np.array(
+            self.player_marginal_indices, dtype=np.dtype(int))
+
+        self._replay_buffer = SimpleReplayBuffer()
+
+        # Initialize the MLP network (PyTorch)
+        num_outputs = (self._num_actions ** num_players
+                       if self.joint_action else self._num_actions)
+        self.net = MLP(self.state_representation_size,
+                       self.layer_sizes, num_outputs)
+
+        # Compile for faster execution (PyTorch 2.0+)
+        if hasattr(torch, 'compile'):
+            self.net = torch.compile(self.net)
+
+        self._fine_tune_mode = False
+
+        # Adam optimizer
+        self._optimizer = torch.optim.Adam(self.net.parameters(), lr=self.lr)
+
+        # Fine-tuning module (SAC+KL) — still TF for now, converted in Phase 3
+        from open_spiel.python.algorithms.imitation_fine_tune import ImitationFineTune
+
+        if self._exploration_policy_type == "PreviousBR":
+            print("Passing in previous BR to regularize towards.")
+
+        self._fine_tune_module = ImitationFineTune(
+            prev_policy if self._exploration_policy_type == "PreviousBR"
+            else self.net,
+            player_id,
+            consensus_kwargs,
+            num_actions,
+            state_representation_size,
+            num_players,
+            self._is_turn_based,
+            policy_constraint)
+
+        self.states_seen_in_evaluation = []
+
+    def clear_state_tracking(self):
+        self.states_seen_in_evaluation = []
+
+    def _calculate_joint_action_index(self, joint_action):
+        indices = np.zeros((joint_action.shape[0], 1), dtype=np.int32)
+        for i in range(joint_action.shape[1]):
+            a = joint_action[:, i:i+1]
+            diff = a * (self._num_actions ** i)
+            indices = indices + diff
+        return indices
+
+    def set_to_fine_tuning_mode(self, train_best_response, psro_iteration):
+        self._replay_buffer.reset()
+        self._fine_tune_module.set_to_fine_tuning_mode(
+            train_best_response, psro_iteration)
+        self._fine_tune_mode = True
+
+    def reset_buffers(self):
+        self._replay_buffer.reset()
+        self._fine_tune_module.reset_buffers()
+
+    @torch.no_grad()
+    def step(self, time_step, is_evaluation=False, add_transition_record=True):
+        """Apply trained network to get action.
+
+        Args:
+            time_step: an instance of rl_environment.TimeStep.
+            is_evaluation: bool, whether this is a training or evaluation call.
+            add_transition_record: Whether to add to the replay buffer.
+
+        Returns:
+            A `rl_agent.StepOutput` containing the action probs and chosen action.
+        """
+        if self._fine_tune_mode:
+            self._fine_tune_module.player_id = self.player_id
+            return self._fine_tune_module.step(
+                time_step, is_evaluation, add_transition_record)
+
+        if self.symmetric:
+            player = (time_step.current_player()
+                      if not time_step.is_simultaneous_move()
+                      else self.player_id)
+        else:
+            player = self.player_id
+
+        if (not time_step.last()) and (
+                time_step.is_simultaneous_move() or
+                self.player_id == time_step.current_player() or
+                self.symmetric):
+
+            legal_actions = time_step.observations["legal_actions"][player]
+
+            if self.joint_action:
+                info_state = np.reshape(
+                    time_step.observations["global_state"][0], [1, -1])
+                logits = self.net(
+                    torch.tensor(info_state, dtype=torch.float32)
+                ).numpy()[0]
+
+                all_legal_actions = time_step.observations["legal_actions"]
+                legal_actions_joint = []
+                for i in range(self._num_actions ** self.num_players):
+                    joint_action = self.joint_index_to_joint_actions[i]
+                    individual_legal = [
+                        joint_action[j] in all_legal_actions[j]
+                        for j in range(self.num_players)]
+                    if all(individual_legal):
+                        legal_actions_joint.append(i)
+
+                legal_logits = logits[legal_actions_joint]
+                action_probs = np.exp(legal_logits) / np.sum(
+                    np.exp(legal_logits))
+                joint_action = utils.random_choice(
+                    legal_actions_joint, action_probs)
+                action = self.joint_index_to_joint_actions[joint_action][player]
+
+                probs = np.zeros(self._num_actions)
+                probs[action] = 1.0
+            else:
+                info_state = time_step.observations["info_state"][player]
+                info_state = np.reshape(info_state, [1, -1])
+
+                logits = self.net(
+                    torch.tensor(info_state, dtype=torch.float32)
+                ).numpy()[0]
+
+                legal_logits = logits[legal_actions]
+                action_probs = np.exp(legal_logits) / np.sum(
+                    np.exp(legal_logits))
+                action = utils.random_choice(legal_actions, action_probs)
+
+                probs = np.zeros(self._num_actions)
+                probs[action] = 1.0
+        else:
+            action = None
+            probs = []
+
+        return rl_agent.StepOutput(action=action, probs=probs)
+
+    def post_training(self):
+        if self._fine_tune_mode:
+            self._fine_tune_module.post_training()
+
+    def get_action_probs(self, obs):
+        """Return full action probability distribution for KL computation.
+
+        Args:
+            obs: np.ndarray or torch.Tensor of shape (batch, obs_dim)
+
+        Returns:
+            torch.Tensor of shape (batch, num_actions) — softmax probabilities
+        """
+        if not isinstance(obs, torch.Tensor):
+            obs = torch.tensor(obs, dtype=torch.float32)
+        logits = self.net(obs)
+        return F.softmax(logits, dim=-1)
+
+    def add_trajectory(self, trajectory, action_trajectory,
+                       override_symmetric=False):
+        """Add trajectory to replay buffer.
+
+        Trajectory is a list of timesteps, action_trajectory is a list of lists
+        representing joint actions.
+        """
+        if self._fine_tune_mode:
+            assert False
+
+        rewards_to_go = [np.zeros(self.num_players)
+                         for _ in range(len(trajectory) - 1)]
+        curr_rtg = 0.0
+        for i in range(len(trajectory) - 1, 0, -1):
+            curr_reward = np.array(trajectory[i].rewards)
+            curr_rtg = curr_reward + self.discount_factor * curr_rtg
+            rewards_to_go[i-1] = curr_rtg
+
+        for i in range(len(trajectory) - 1):
+            if not self._is_turn_based:
+                next_action = (action_trajectory[i+1]
+                               if (i+1) < len(action_trajectory)
+                               else [0 for _ in range(self.num_players)])
+                self.add_transition(
+                    trajectory[i], action_trajectory[i],
+                    trajectory[i+1], next_action,
+                    ret=rewards_to_go[i],
+                    override_symmetric=override_symmetric)
+            else:
+                player = trajectory[i].observations["current_player"]
+                next_action = (action_trajectory[i+1]
+                               if (i+1) < len(action_trajectory)
+                               else [0 for _ in range(self.num_players)])
+                self.add_transition(
+                    trajectory[i], action_trajectory[i],
+                    trajectory[i+1], next_action,
+                    ret=rewards_to_go[i],
+                    override_player=[player])
+
+    def add_transition(self, prev_time_step, prev_action, time_step, action,
+                       ret, override_symmetric=False, override_player=[]):
+        """Add a single transition to the replay buffer."""
+        if self.joint_action:
+            o = prev_time_step.observations["global_state"][0][:]
+            r = sum(time_step.rewards)
+            store_action = int(self._calculate_joint_action_index(
+                np.array(prev_action).reshape(1, -1))[0][0])
+            transition = Transition(
+                info_state=o, action=store_action, reward=r, ret=ret)
+            self._replay_buffer.add(transition)
+        else:
+            player_list = ([i for i in range(self.num_players)]
+                           if self.symmetric and not override_symmetric
+                           else [self.player_id])
+            if len(override_player) > 0:
+                player_list = override_player
+
+            for p in player_list:
+                o = prev_time_step.observations["info_state"][p][:]
+                r = sum(time_step.rewards)
+                transition = Transition(
+                    info_state=prev_time_step.observations["info_state"][p][:],
+                    action=(prev_action[p] if not self._is_turn_based
+                            else prev_action[0]),
+                    reward=r,
+                    ret=ret)
+                self._replay_buffer.add(transition)
+
+    def _return_normalization(self, rets, temp=1):
+        """Softmax normalization for trajectory weightings."""
+        rets = np.array(rets)
+        player_0_sum = np.sum(np.exp(rets[:, 0] / temp))
+        player_1_sum = np.sum(np.exp(rets[:, 1] / temp))
+        weighted_trajectories = [
+            [np.exp(p0_rets / temp) / player_0_sum,
+             np.exp(p1_rets / temp) / player_1_sum]
+            for p0_rets, p1_rets in rets]
+        average_weighted = [np.mean(tw) for tw in weighted_trajectories]
+        return average_weighted
+
+    def learn(self):
+        """Train BC network on replay buffer data using cross-entropy loss.
+
+        Returns:
+            The average loss from the final epoch, or None if buffer is empty.
+        """
+        length = len(self._replay_buffer)
+        if length == 0:
+            return None
+
+        dataset = self._replay_buffer.sample(length)
+        loss_val = 0.0
+
+        if self._exploration_policy_type == "Uniform":
+            self.epochs = 0
+            print("Setting number of BC training epochs to 0 because "
+                  "exploration policy type is uniform action.")
+
+        self.net.train()
+        for ep in range(self.epochs):
+            random.shuffle(dataset)
+            i, batches, loss_total = 0, 0, 0.0
+
+            while i < length:
+                transitions = dataset[i:min(length, i + self.batch)]
+
+                info_states = torch.tensor(
+                    [t.info_state for t in transitions], dtype=torch.float32)
+                actions = torch.tensor(
+                    [t.action for t in transitions], dtype=torch.long)
+
+                # Forward pass
+                logits = self.net(info_states)
+                loss = F.cross_entropy(logits, actions)
+
+                # Backward pass
+                self._optimizer.zero_grad()
+                loss.backward()
+                self._optimizer.step()
+
+                loss_val = loss.item()
+                loss_total += loss_val
+                i += self.batch
+                batches += 1
+
+            avg_loss = loss_total / float(batches)
+            if ep % 10 == 0:
+                print("Average loss for epoch {}: {} ".format(ep, avg_loss))
+
+            if avg_loss < self.minimum_entropy:
+                print("Exiting training after {} epochs with loss of {}".format(
+                    ep, avg_loss))
+                break
+
+        self.net.eval()
+        return loss_val
+
+    def get_weights(self):
+        """Return network state dict for loading into other modules."""
+        return self.net.state_dict()
+
+    def copy_with_noise(self, sigma=0.0, copy_weights=False):
+        """Copy the object with optional noise perturbation."""
+        _ = self._kwargs.pop("self", None)
+        copied_object = Imitation(**self._kwargs)
+        return copied_object
