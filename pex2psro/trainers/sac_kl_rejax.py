@@ -77,6 +77,32 @@ class SACKL(SAC):
         ts = ts.replace(actor_ts=ts.actor_ts.apply_gradients(grads=grads))
         return ts, logprob
 
+    def update_critic(self, ts, mb):
+        """Override to use masked distribution for V(s') targets."""
+        import optax
+        rng, action_rng = jax.random.split(ts.rng)
+        ts = ts.replace(rng=rng)
+        alpha = jnp.float32(self.fixed_alpha)
+
+        def critic_loss_fn(params):
+            # Use masked distribution for next-state value
+            action_dist = self._get_masked_dist(ts.actor_ts.params, mb.next_obs)
+            logprob = jnp.log(action_dist.probs + 1e-8)
+            qs = self.vmap_critic(ts.critic_target_params, mb.next_obs)
+            q_target = jnp.min(qs, axis=0) - alpha * logprob
+            q_target = jnp.sum(action_dist.probs * q_target, axis=1)
+            qs = jax.vmap(
+                lambda *args: self.critic.apply(*args, method="take"),
+                in_axes=(0, None, None),
+            )(params, mb.obs, mb.action)
+            target = mb.reward + self.gamma * (1 - mb.done) * q_target
+            losses = jax.vmap(lambda q: optax.l2_loss(q, target))(qs)
+            return losses.sum(axis=0).mean()
+
+        grads = jax.grad(critic_loss_fn)(ts.critic_ts.params)
+        ts = ts.replace(critic_ts=ts.critic_ts.apply_gradients(grads=grads))
+        return ts
+
     def update_alpha(self, ts, logprob):
         """No-op: use fixed alpha, no auto-tuning."""
         return ts
@@ -264,8 +290,22 @@ def train_sac_kl_rejax(
             step_fn, init, None, length=sa_params.max_steps_in_episode)
         return r0, r1, all_obs, all_acts
 
+    # Batch eval to avoid OOM from vmapping all episodes at once
+    eval_batch_size = min(64, num_eval_trajs)
     vmap_eval = jax.jit(jax.vmap(run_eval_ep))
-    r0s, r1s, all_obs, all_acts = vmap_eval(eval_keys)
+    r0_chunks, r1_chunks, obs_chunks, act_chunks = [], [], [], []
+    for start in range(0, num_eval_trajs, eval_batch_size):
+        end = min(start + eval_batch_size, num_eval_trajs)
+        chunk_keys = eval_keys[start:end]
+        r0, r1, o, a = vmap_eval(chunk_keys)
+        r0_chunks.append(r0)
+        r1_chunks.append(r1)
+        obs_chunks.append(o)
+        act_chunks.append(a)
+    r0s = jnp.concatenate(r0_chunks)
+    r1s = jnp.concatenate(r1_chunks)
+    all_obs = jnp.concatenate(obs_chunks)
+    all_acts = jnp.concatenate(act_chunks)
 
     # Convert to welfare buffer format
     r0s_np = np.array(r0s)

@@ -142,7 +142,9 @@ class RLOracleCooperative(rl_oracle.RLOracle):
                 hidden_sizes = tuple(self._sac_config.get(
                     "hidden_sizes", [50, 50]))
                 num_actions = self._best_response_kwargs["num_actions"]
-                obs_dim = jax_env.observation_space().shape[0]
+                game_obs_dim = jax_env.observation_space().shape[0]
+                # Full obs includes [legal_mask, game_obs]
+                full_obs_dim = num_actions + game_obs_dim
 
                 opponent_net = DiscretePolicy(
                     action_dim=num_actions,
@@ -152,11 +154,11 @@ class RLOracleCooperative(rl_oracle.RLOracle):
                 # Stack opponent params from all frozen policies
                 opp_stack, meta = self._stack_opponent_params(
                     training_parameters, strategy_sampler, player,
-                    opponent_net, obs_dim)
+                    opponent_net, full_obs_dim)
 
                 # Build single-agent wrapper with opponent embedded
                 sa_env = SingleAgentWrapper(
-                    jax_env, opponent_net, obs_dim, num_actions)
+                    jax_env, opponent_net, game_obs_dim, num_actions)
                 game_params = jax_env.default_params
                 max_steps = game_params.max_game_length * 2 if hasattr(
                     game_params, 'max_game_length') else 100

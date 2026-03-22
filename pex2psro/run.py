@@ -12,6 +12,8 @@ import os
 
 # Default JAX to GPU
 os.environ.setdefault("JAX_PLATFORMS", "cuda,cpu")
+# Suppress XLA triton compilation noise
+os.environ.setdefault("XLA_FLAGS", "--xla_gpu_triton_gemm_any=false")
 
 import numpy as np
 
@@ -72,8 +74,10 @@ def run(cfg: PEx2Config):
         cfg.game.name)
     if jax_env_class is not None:
         _jax_env = jax_env_class()
-        state_representation_size = _jax_env.observation_space().shape[0]
+        game_obs_dim = _jax_env.observation_space().shape[0]
         num_actions = _jax_env.num_actions
+        # SAC trains on [legal_mask, game_obs] via SingleAgentWrapper
+        state_representation_size = num_actions + game_obs_dim
     else:
         state_representation_size = env.observation_spec()["info_state"][0]
         num_actions = env.action_spec()["num_actions"]

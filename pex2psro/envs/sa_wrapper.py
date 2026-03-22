@@ -103,8 +103,10 @@ class SingleAgentWrapper(Environment[SAWrapperState, SAWrapperParams]):
             gs, key, acc_reward = carry
             key, k1, k2 = jax.random.split(key, 3)
 
-            # Get obs for opponent
-            obs = self.game_env.get_obs(gs, params.game_params)
+            # Get obs for opponent with mask prefix [mask, game_obs]
+            game_obs = self.game_env.get_obs(gs, params.game_params)
+            legal_mask = self.game_env.legal_action_mask(gs)
+            obs = jnp.concatenate([legal_mask, game_obs])
 
             # Sample opponent policy from meta-strategy
             idx = jax.random.categorical(
@@ -118,7 +120,6 @@ class SingleAgentWrapper(Environment[SAWrapperState, SAWrapperParams]):
             logits = jnp.log(dist.probs[0] + 1e-8)
 
             # Legal action masking
-            legal_mask = self.game_env.legal_action_mask(gs)
             masked_logits = jnp.where(legal_mask > 0, logits, -1e9)
             opp_action = jax.random.categorical(k2, masked_logits)
 
@@ -175,7 +176,9 @@ class SingleAgentWrapper(Environment[SAWrapperState, SAWrapperParams]):
         def opponent_body(carry):
             gs, key, _ = carry
             key, k1, k2 = jax.random.split(key, 3)
-            obs = self.game_env.get_obs(gs, params.game_params)
+            game_obs = self.game_env.get_obs(gs, params.game_params)
+            legal_mask = self.game_env.legal_action_mask(gs)
+            obs = jnp.concatenate([legal_mask, game_obs])
 
             idx = jax.random.categorical(
                 k1, jnp.log(params.meta_probs + 1e-8))
@@ -185,7 +188,6 @@ class SingleAgentWrapper(Environment[SAWrapperState, SAWrapperParams]):
             dist = self.opponent_network.apply(
                 sel_params, obs[None], method="_action_dist")
             logits = jnp.log(dist.probs[0] + 1e-8)
-            legal_mask = self.game_env.legal_action_mask(gs)
             masked_logits = jnp.where(legal_mask > 0, logits, -1e9)
             opp_action = jax.random.categorical(k2, masked_logits)
 

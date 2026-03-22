@@ -20,7 +20,7 @@ sac:
   batch_size: 64                 # Table 2: Batch Size (b)
   buffer_size: 50000             # Table 2: Max Buffer Size (B) = 50K
   total_steps: 100000            # Table 2: Training Steps (S) = 100K
-  warmup_steps: 50000              # Author uses min_buffer_size_fine_tune=50K random transitions
+  warmup_steps: 5000              # Small warmup — masking ensures legal actions from the start
   update_every: 1                # Table 2: Update Every (P) = 1
   num_envs: 64
   num_eval_trajs: 1000

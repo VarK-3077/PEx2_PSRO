@@ -78,10 +78,18 @@ def rl_policy_factory(rl_class):
 
       # print(state.information_state_tensor(cur_player))
       self._obs["current_player"] = cur_player
-      # TODO: This is still wrong. This makes the calculations for the U matrix only account for a single state. No transitions in observations
-      self._obs["info_state"][cur_player] = state.observation_tensor(cur_player) if self._env._use_observation else state.information_state_tensor(cur_player) # if not state.get_game().get_type().provides_information_state_tensor else (
-          # state.information_state_tensor(cur_player))
-      self._obs["legal_actions"]= [state.legal_actions(p) for p in range(self.game.num_players())]# [cur_player] = legal_actions
+      # Get game observation
+      import numpy as _np
+      game_obs = state.observation_tensor(cur_player) if self._env._use_observation else state.information_state_tensor(cur_player)
+      # Prepend legal action mask if the policy expects it (SAC trains on [mask, obs])
+      num_actions = self.game.num_distinct_actions()
+      if self._policy.state_representation_size > len(game_obs):
+          mask = _np.zeros(num_actions, dtype=_np.float32)
+          mask[legal_actions] = 1.0
+          self._obs["info_state"][cur_player] = _np.concatenate([mask, game_obs])
+      else:
+          self._obs["info_state"][cur_player] = game_obs
+      self._obs["legal_actions"]= [state.legal_actions(p) for p in range(self.game.num_players())]
       self._obs["global_state"] = [state.information_state_tensor(0)] if state.get_game().get_type().provides_information_state_tensor else []
       # print(self._obs["info_state"][cur_player])
       # pylint: disable=protected-access
