@@ -5,6 +5,7 @@ Welfare buffer uses GPU-accelerated sorting via JAX argsort.
 """
 
 import numpy as np
+import jax
 import time
 
 from open_spiel.python.algorithms.psro_v2 import rl_oracle
@@ -14,6 +15,7 @@ from open_spiel.python.algorithms import imitation_deep
 from pex2psro.buffers.welfare_buffer import WelfareBuffer
 from pex2psro.buffers.trajectory_adapter import openspiel_to_buffer_format
 from pex2psro.trainers.sac_kl_jax import train_sac_kl
+from pex2psro.trainers.sac_kl_rejax import train_sac_kl_rejax
 
 
 class RLOracleCooperative(rl_oracle.RLOracle):
@@ -113,22 +115,71 @@ class RLOracleCooperative(rl_oracle.RLOracle):
         self._most_recent_br_policies = [lst[0] for lst in new_policies]
 
         # --- Step 2: Train SAC+KL response π_θ regularized toward π_ex ---
-        if True:  # always train SAC
-            print("\nTraining via JAX SAC+KL ({} steps)...".format(
-                int(self._number_training_steps)))
-            start = time.time()
+        # Check if JAX-native env is available for this game
+        jax_env = self._get_jax_env()
+        use_vectorized = jax_env is not None
 
-            player_list = [0] if is_symmetric else list(range(self.num_players))
-            for player in player_list:
-                # Build opponent function from meta-strategy
+        print("\nTraining via {} SAC+KL ({} steps)...".format(
+            "vectorized" if use_vectorized else "sequential",
+            int(self._sac_config.get("total_steps",
+                                     self._number_training_steps))))
+        start = time.time()
+
+        player_list = [0] if is_symmetric else list(range(self.num_players))
+        for player in player_list:
+            # Get BC weights for KL regularization
+            bc_weights = self._get_exploration_weights(
+                new_policies, player) if beta > 0 else None
+
+            if use_vectorized:
+                # Vectorized path: fully JIT'd via rejax
+                import jax.numpy as jnp
+                from rejax.networks import DiscretePolicy
+                from pex2psro.envs.sa_wrapper import (
+                    SingleAgentWrapper, SAWrapperParams,
+                    make_random_opponent_params)
+
+                hidden_sizes = tuple(self._sac_config.get(
+                    "hidden_sizes", [50, 50]))
+                num_actions = self._best_response_kwargs["num_actions"]
+                obs_dim = jax_env.observation_space().shape[0]
+
+                opponent_net = DiscretePolicy(
+                    action_dim=num_actions,
+                    hidden_layer_sizes=hidden_sizes,
+                    activation=jax.nn.relu)
+
+                # Stack opponent params from all frozen policies
+                opp_stack, meta = self._stack_opponent_params(
+                    training_parameters, strategy_sampler, player,
+                    opponent_net, obs_dim)
+
+                # Build single-agent wrapper with opponent embedded
+                sa_env = SingleAgentWrapper(
+                    jax_env, opponent_net, obs_dim, num_actions)
+                game_params = jax_env.default_params
+                max_steps = game_params.max_game_length * 2 if hasattr(
+                    game_params, 'max_game_length') else 100
+                sa_params = SAWrapperParams(
+                    game_params=game_params,
+                    training_player=jnp.int32(player),
+                    opponent_params_stack=opp_stack,
+                    meta_probs=jnp.array(meta),
+                    max_steps_in_episode=max_steps)
+
+                result = train_sac_kl_rejax(
+                    sa_env=sa_env,
+                    sa_params=sa_params,
+                    exploration_weights=bc_weights,
+                    beta=beta,
+                    config=self._sac_config,
+                    seed=self._sac_config.get("seed", 42),
+                )
+            else:
+                # Sequential path: Python env stepping
                 opponent_fn = self._build_opponent_fn(
                     training_parameters, strategy_sampler, player)
 
-                # Get BC weights for KL regularization
-                bc_weights = self._get_exploration_weights(
-                    new_policies, player) if beta > 0 else None
-
-                # Call JAX SAC+KL trainer
                 result = train_sac_kl(
                     env_id=self._env_id,
                     scenario_configs=self._scenario_configs,
@@ -141,20 +192,20 @@ class RLOracleCooperative(rl_oracle.RLOracle):
                     obs_type=self._obs_type,
                 )
 
-                # Load trained weights into the policy shell
-                policy_wrapper = new_policies[player][0]
-                self._load_weights_into_policy(policy_wrapper, result["weights"])
+            # Load trained weights into the policy shell
+            policy_wrapper = new_policies[player][0]
+            self._load_weights_into_policy(policy_wrapper, result["weights"])
 
-                # Feed trajectories to welfare buffer
-                if result["trajectories"]:
-                    self._welfare_buffer.add(
-                        result["trajectories"], result["returns"])
-                    print("  Added {} SAC trajectories to welfare buffer "
-                          "(size={})".format(
-                              len(result["trajectories"]),
-                              self._welfare_buffer.size))
+            # Feed trajectories to welfare buffer
+            if result["trajectories"]:
+                self._welfare_buffer.add(
+                    result["trajectories"], result["returns"])
+                print("  Added {} SAC trajectories to welfare buffer "
+                      "(size={})".format(
+                          len(result["trajectories"]),
+                          self._welfare_buffer.size))
 
-            print("SAC training took {:.1f}s.".format(time.time() - start))
+        print("SAC training took {:.1f}s.".format(time.time() - start))
 
         # Freeze policies
         rl_oracle.freeze_all(new_policies)
@@ -282,7 +333,104 @@ class RLOracleCooperative(rl_oracle.RLOracle):
         return min(n, upper_bound)
 
     # =====================================================================
-    # JAX SAC+KL integration
+    # JAX-native env detection and vectorized training support
+    # =====================================================================
+
+    # Registry of games with JAX-native envs
+    _JAX_NATIVE_GAMES = {}
+
+    @classmethod
+    def register_jax_env(cls, game_name, env_class):
+        """Register a JAX-native env class for a game."""
+        cls._JAX_NATIVE_GAMES[game_name] = env_class
+
+    def _get_jax_env(self):
+        """Return JAX-native env for current game, or None."""
+        env_class = self._JAX_NATIVE_GAMES.get(self._env_id)
+        if env_class is not None:
+            return env_class()
+        return None
+
+    def _stack_opponent_params(self, training_parameters, strategy_sampler,
+                               player, opponent_net, obs_dim):
+        """Stack all frozen policy params into a single pytree for JAX vmap.
+
+        Returns (stacked_params, meta_probs) where stacked_params has each
+        leaf shaped (num_policies, ...).
+        """
+        import jax
+        import jax.numpy as jnp
+        from pex2psro.envs.sa_wrapper import make_random_opponent_params
+
+        total_policies = training_parameters[0][0]["total_policies"]
+        probs = training_parameters[0][0]["probabilities_of_playing_policies"]
+
+        if total_policies is None or len(total_policies) == 0:
+            # No policies yet — use random opponent
+            return make_random_opponent_params(
+                opponent_net, obs_dim, num_policies=1, seed=0)
+
+        # Extract params from each frozen policy's BC network
+        opponent_player = 1 - player
+        num_pols = len(total_policies[opponent_player]) if (
+            opponent_player < len(total_policies)) else len(total_policies[0])
+
+        param_list = []
+        rng = jax.random.PRNGKey(0)
+        dummy = jnp.zeros((1, obs_dim))
+
+        for i in range(num_pols):
+            pol_idx = min(opponent_player, len(total_policies) - 1)
+            pol = total_policies[pol_idx][i]
+
+            # Try to extract network weights
+            weights = None
+            if hasattr(pol, '_policy') and hasattr(pol._policy, 'get_weights'):
+                weights = pol._policy.get_weights()
+            elif hasattr(pol, 'get_weights'):
+                weights = pol.get_weights()
+
+            if weights is not None:
+                from pex2psro.trainers.sac_kl_jax import pytorch_to_jax
+                jax_params = pytorch_to_jax(weights)
+                # Pad first layer if BC weights have smaller input dim
+                first_kernel = jax_params["params"]["features"]["Dense_0"]["kernel"]
+                if first_kernel.shape[0] < obs_dim:
+                    pad = obs_dim - first_kernel.shape[0]
+                    padded = jnp.concatenate(
+                        [jnp.zeros((pad, first_kernel.shape[1])), first_kernel],
+                        axis=0)
+                    jax_params["params"]["features"]["Dense_0"]["kernel"] = padded
+                param_list.append(jax_params)
+            else:
+                # Random init fallback
+                rng, k = jax.random.split(rng)
+                param_list.append(opponent_net.init(k, dummy, k))
+
+        # Stack params: each leaf becomes (num_pols, ...)
+        stacked = jax.tree.map(
+            lambda *args: jnp.stack(args, axis=0), *param_list)
+
+        # Meta-strategy probabilities
+        if hasattr(probs, '__len__') and len(probs) > 0:
+            if isinstance(probs, (list, tuple)):
+                p = np.array(probs[opponent_player]
+                             if opponent_player < len(probs) else probs[0])
+            else:
+                p = np.array(probs).flatten()
+            # Pad/truncate to match num_pols
+            if len(p) < num_pols:
+                p = np.concatenate([p, np.zeros(num_pols - len(p))])
+            p = p[:num_pols]
+            p = p / (p.sum() + 1e-8)
+            meta = jnp.array(p)
+        else:
+            meta = jnp.ones(num_pols) / num_pols
+
+        return stacked, meta
+
+    # =====================================================================
+    # Sequential SAC+KL integration (Python env fallback)
     # =====================================================================
 
     def _build_opponent_fn(self, training_parameters, strategy_sampler, player):

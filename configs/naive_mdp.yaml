@@ -29,9 +29,11 @@ sac:
   alpha: 0.03                  # Table 2: Entropy Temperature (fixed, no auto-tune)
   batch_size: 64               # Table 2: Batch Size
   buffer_size: 100000          # Table 2: Max Buffer Size
-  total_steps: 5000            # Small game — 5K steps sufficient
+  total_steps: 50000           # More training to discover deep strategies
   warmup_steps: 1000           # Table 2: min_buffer_size_to_learn
-  update_every: 10             # Gradient update every N env steps (matches reference)
+  update_every: 5              # Gradient update every N env steps
+  num_envs: 64                 # Parallel envs for vectorized JAX training
+  num_eval_trajs: 1000         # Eval episodes for welfare buffer (from trained policy)
   log_interval: 1000
 
 consensus:
@@ -42,7 +44,7 @@ consensus:
   bc_min_entropy: 0.01         # Low threshold — let BC train for all epochs on small game
   hidden_size: 50              # Table 2: BC Network Width (match network)
   n_hidden: 2                  # Table 2: BC Network Depth
-  policy_constraint: 0.1       # β_init (Figure 4 caption)
+  policy_constraint: 0.3       # β=0 — vanilla PSRO (no KL regularization) beta
   policy_constraint_steps: 25  # S_β (Section 5.2)
   exploration_type: Ex2PSRO
   clear_trajectories: false

@@ -32,6 +32,8 @@ class SACConfig:
     total_steps: int = 100000
     warmup_steps: int = 1000
     update_every: int = 1  # gradient update every N env steps
+    num_envs: int = 64     # parallel envs for vectorized training
+    num_eval_trajs: int = 1000  # eval episodes for welfare buffer
     num_critics: int = 2
     target_entropy_ratio: float = 0.98
     log_interval: int = 10000

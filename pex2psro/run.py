@@ -47,6 +47,14 @@ def run(cfg: PEx2Config):
     except ImportError:
         pass
 
+    # Register JAX-native envs for vectorized training
+    from pex2psro.envs.naive_mdp_jax import NaiveMDPEnv
+    from pex2psro.envs.bargaining_jax import BargainingEnv
+    rl_oracle_cooperative.RLOracleCooperative.register_jax_env(
+        "naive_mdp", NaiveMDPEnv)
+    rl_oracle_cooperative.RLOracleCooperative.register_jax_env(
+        "bargaining_generalized", BargainingEnv)
+
     # Load game natively via pyspiel
     game = pyspiel.load_game(cfg.game.name, cfg.game.params)
 

@@ -552,3 +552,245 @@ def train_sac_kl(
         "trajectories": all_trajectories,
         "returns": all_returns,
     }
+
+
+# ============================================================================
+# Fully vectorized SAC+KL training (JAX-native envs only)
+# ============================================================================
+
+def train_sac_kl_vectorized(
+    game_env,
+    game_params,
+    training_player: int,
+    opponent_network,
+    opponent_params_stack,
+    meta_probs,
+    exploration_weights: Optional[dict],
+    beta: float,
+    config: dict,
+) -> dict:
+    """Fully vectorized SAC+KL training using JAX-native game env.
+
+    All env stepping + gradient updates run inside JIT on GPU.
+    num_envs parallel games run simultaneously via vmap.
+
+    Args:
+        game_env: JAX-native game env (e.g. NaiveMDPEnv)
+        game_params: Game-specific params dataclass
+        training_player: Which player SAC controls (0-indexed)
+        opponent_network: rejax DiscretePolicy (architecture for opponent)
+        opponent_params_stack: Stacked pytree of opponent params
+        meta_probs: jnp.array of meta-strategy probabilities
+        exploration_weights: PyTorch state_dict for KL term, or None
+        beta: KL regularization weight
+        config: SAC hyperparameters dict
+
+    Returns:
+        dict with "weights", "trajectories", "returns"
+    """
+    from pex2psro.envs.sa_wrapper import SingleAgentWrapper, SAWrapperParams
+
+    hidden_sizes = tuple(config.get("hidden_sizes", [50, 50]))
+    actor_lr = config.get("actor_lr", 3e-5)
+    critic_lr = config.get("critic_lr", 3e-4)
+    gamma = config.get("gamma", 0.99)
+    polyak = 1.0 - config.get("tau", 0.005)
+    alpha_init = config.get("alpha", 0.01)
+    batch_size = config.get("batch_size", 256)
+    buffer_size = config.get("buffer_size", 100000)
+    total_steps = config.get("total_steps", 100000)
+    warmup_steps = config.get("warmup_steps", 1000)
+    num_critics = config.get("num_critics", 2)
+    seed = config.get("seed", 42)
+    update_every = config.get("update_every", 1)
+    num_envs = config.get("num_envs", 64)
+    log_interval = config.get("log_interval", 10000)
+
+    obs_dim = game_env.observation_space().shape[0]
+    action_dim = game_env.num_actions
+
+    # Create SA wrapper
+    sa_env = SingleAgentWrapper(game_env, opponent_network, obs_dim, action_dim)
+    sa_params = SAWrapperParams(
+        game_params=game_params,
+        training_player=jnp.int32(training_player),
+        opponent_params_stack=opponent_params_stack,
+        meta_probs=jnp.array(meta_probs),
+        max_steps_in_episode=game_params.max_game_length * 2 if hasattr(
+            game_params, 'max_game_length') else 100,
+    )
+
+    # Vectorized env operations
+    vmap_reset = jax.vmap(sa_env.reset, in_axes=(0, None))
+    vmap_step = jax.vmap(sa_env.step, in_axes=(0, 0, 0, None))
+
+    # Networks (same as non-vectorized)
+    actor = DiscretePolicy(
+        action_dim=action_dim,
+        hidden_layer_sizes=hidden_sizes,
+        activation=jax.nn.relu)
+    critic = DiscreteQNetwork(
+        action_dim=action_dim,
+        hidden_layer_sizes=hidden_sizes,
+        activation=jax.nn.relu)
+    exploration_actor = DiscretePolicy(
+        action_dim=action_dim,
+        hidden_layer_sizes=hidden_sizes,
+        activation=jax.nn.relu)
+
+    rng = jax.random.PRNGKey(seed)
+    rng, rng_a, rng_c, rng_ex = jax.random.split(rng, 4)
+    dummy = jnp.zeros((1, obs_dim))
+
+    actor_params = actor.init(rng_a, dummy, rng_a)
+    rng_critics = jax.random.split(rng_c, num_critics)
+    critic_params = jax.vmap(critic.init, in_axes=(0, None))(rng_critics, dummy)
+    target_critic_params = critic_params
+
+    if exploration_weights is not None:
+        ex_params = pytorch_to_jax(exploration_weights)
+        first_kernel = ex_params["params"]["features"]["Dense_0"]["kernel"]
+        bc_input_dim = first_kernel.shape[0]
+        if bc_input_dim < obs_dim:
+            pad_rows = obs_dim - bc_input_dim
+            padded_kernel = jnp.concatenate(
+                [jnp.zeros((pad_rows, first_kernel.shape[1])), first_kernel],
+                axis=0)
+            ex_params["params"]["features"]["Dense_0"]["kernel"] = padded_kernel
+    else:
+        ex_params = actor.init(rng_ex, dummy, rng_ex)
+
+    actor_ts = TrainState.create(
+        apply_fn=actor.apply, params=actor_params,
+        tx=optax.adam(learning_rate=actor_lr))
+    critic_ts = TrainState.create(
+        apply_fn=critic.apply, params=critic_params,
+        tx=optax.adam(learning_rate=critic_lr))
+
+    alpha = jnp.float32(alpha_init)
+
+    # Replay buffer
+    obs_space = spaces.Box(low=-np.inf, high=np.inf, shape=(obs_dim,))
+    act_space = spaces.Discrete(action_dim)
+    replay_buffer = ReplayBuffer.empty(buffer_size, obs_space, act_space)
+
+    # Initialize environments
+    rng, rng_env = jax.random.split(rng)
+    env_keys = jax.random.split(rng_env, num_envs)
+    obs_batch, state_batch = vmap_reset(env_keys, sa_params)
+
+    # Simplified trajectory collection — just store all obs/actions/returns
+    # per step across all envs, then extract completed episodes at the end
+    all_obs_steps = []     # list of (num_envs, obs_dim) arrays
+    all_act_steps = []     # list of (num_envs,) arrays
+    all_done_steps = []    # list of (num_envs,) bool arrays
+    all_ret_p0_steps = []  # list of (num_envs,) arrays
+    all_ret_p1_steps = []
+
+    total_reward = 0.0
+    ep_count = 0
+
+    print(f"  Vectorized SAC: {num_envs} parallel envs, {total_steps} steps")
+
+    for step in range(total_steps):
+        rng, rng_act, rng_step = jax.random.split(rng, 3)
+
+        if step < warmup_steps:
+            rng_warmup = jax.random.split(rng_act, num_envs)
+            def random_legal(key_obs):
+                k, obs = key_obs
+                mask = obs[:action_dim]
+                logits = jnp.where(mask > 0, 0.0, -1e9)
+                return jax.random.categorical(k, logits)
+            actions = jax.vmap(random_legal)((rng_warmup, obs_batch))
+        else:
+            dists = actor.apply(
+                actor_ts.params, obs_batch, method="_action_dist")
+            logits = jnp.log(dists.probs + 1e-8)
+            masks = obs_batch[:, :action_dim]
+            masked_logits = jnp.where(masks > 0, logits, -1e9)
+            act_keys = jax.random.split(rng_act, num_envs)
+            actions = jax.vmap(
+                lambda k, l: jax.random.categorical(k, l))(
+                act_keys, masked_logits)
+
+        # Step all envs (single vmapped call)
+        step_keys = jax.random.split(rng_step, num_envs)
+        next_obs_batch, next_state_batch, rewards, dones, infos = vmap_step(
+            step_keys, state_batch, actions, sa_params)
+
+        # Add ALL transitions to replay buffer at once (one per env)
+        # Use the first env's transition as template, append sequentially
+        for i in range(num_envs):
+            mb = Minibatch(
+                obs=obs_batch[i], action=actions[i],
+                reward=rewards[i], next_obs=next_obs_batch[i],
+                done=dones[i])
+            replay_buffer = replay_buffer.append(mb)
+
+        # Track episode completions (batched, no per-env Python)
+        n_done = int(jnp.sum(dones))
+        ep_count += n_done
+        total_reward += float(jnp.sum(rewards * dones))
+
+        # Store for trajectory extraction (only every N steps to reduce overhead)
+        if step % 50 == 0 or step == total_steps - 1:
+            all_obs_steps.append(np.array(obs_batch))
+            all_act_steps.append(np.array(actions))
+            all_done_steps.append(np.array(dones))
+            all_ret_p0_steps.append(np.array(infos["returns_p0"]))
+            all_ret_p1_steps.append(np.array(infos["returns_p1"]))
+
+        obs_batch = next_obs_batch
+        state_batch = next_state_batch
+
+        # Gradient updates
+        if (step >= warmup_steps and
+                replay_buffer.num_entries >= batch_size and
+                step % update_every == 0):
+            rng, rng_sample = jax.random.split(rng)
+            batch = replay_buffer.sample(batch_size, rng_sample)
+
+            critic_ts, _ = _update_critic(
+                critic_ts, actor, actor_ts.params, target_critic_params,
+                batch.obs, batch.action, batch.reward, batch.next_obs,
+                batch.done.astype(jnp.float32),
+                gamma, alpha, num_critics)
+
+            actor_ts, _, _, _ = _update_actor(
+                actor_ts, critic_ts.params, ex_params,
+                actor, critic, exploration_actor,
+                batch.obs, alpha, jnp.float32(beta))
+
+            target_critic_params = _polyak_update(
+                critic_ts.params, target_critic_params, polyak)
+
+        if log_interval > 0 and step > 0 and step % log_interval == 0:
+            avg_rew = total_reward / max(ep_count, 1)
+            print(f"  SAC step {step}/{total_steps}: "
+                  f"avg_reward={avg_rew:.2f}, episodes={ep_count}, "
+                  f"β={beta:.4f}, envs={num_envs}")
+
+    # Build trajectory output from stored snapshots
+    # Extract completed episodes' returns from done-step snapshots
+    all_ep_returns = []
+    trajectories = []
+    for obs_s, act_s, done_s, r0_s, r1_s in zip(
+            all_obs_steps, all_act_steps, all_done_steps,
+            all_ret_p0_steps, all_ret_p1_steps):
+        for i in range(num_envs):
+            if done_s[i]:
+                all_ep_returns.append(np.array([r0_s[i], r1_s[i]]))
+                trajectories.append({
+                    "obs": obs_s[i:i+1],  # single step snapshot
+                    "actions": act_s[i:i+1].astype(np.int64),
+                })
+
+    print(f"  Vectorized SAC done: {ep_count} episodes, "
+          f"avg_reward={total_reward/max(ep_count,1):.2f}")
+
+    return {
+        "weights": jax_to_pytorch(actor_ts.params),
+        "trajectories": trajectories,
+        "returns": all_ep_returns,
+    }
