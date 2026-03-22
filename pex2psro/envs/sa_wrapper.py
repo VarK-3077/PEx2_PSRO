@@ -68,13 +68,27 @@ class SingleAgentWrapper(Environment[SAWrapperState, SAWrapperParams]):
             game_params=self.game_env.default_params,
         )
 
+    def _make_masked_obs(self, game_state, params):
+        """Return [legal_action_mask, game_obs] concatenation."""
+        game_obs = self.game_env.get_obs(game_state, params.game_params)
+        legal_mask = self.game_env.legal_action_mask(game_state)
+        return jnp.concatenate([legal_mask, game_obs])
+
     def step_env(self, key, state, action, params):
         """Step: apply training player's action, then auto-play opponent turns."""
         action = jnp.int32(action)
         game_state = state.game_state
         tp = params.training_player
 
-        # 1. Apply training player's action
+        # 1. Mask training player's action to legal actions
+        legal_mask = self.game_env.legal_action_mask(game_state)
+        key, mask_key = jax.random.split(key)
+        # If action is illegal, resample from legal actions
+        fallback_logits = jnp.where(legal_mask > 0, 0.0, -1e9)
+        fallback_action = jax.random.categorical(mask_key, fallback_logits)
+        action = jnp.where(legal_mask[action] > 0, action, fallback_action)
+
+        # 2. Apply training player's action
         game_state = self.game_env.apply_action(
             game_state, action, params.game_params)
 
@@ -84,7 +98,7 @@ class SingleAgentWrapper(Environment[SAWrapperState, SAWrapperParams]):
         returns_after_action = self.game_env.get_returns(game_state)
         tp_reward = returns_after_action[tp] - returns_before[tp]
 
-        # 2. Auto-play opponent turns until training player's turn or terminal
+        # 3. Auto-play opponent turns until training player's turn or terminal
         def opponent_body(carry):
             gs, key, acc_reward = carry
             key, k1, k2 = jax.random.split(key, 3)
@@ -132,9 +146,9 @@ class SingleAgentWrapper(Environment[SAWrapperState, SAWrapperParams]):
         # Total reward = training player's action reward + rewards during opponent turns
         total_reward = tp_reward + opp_reward
 
-        # 3. Build output
+        # 4. Build output
         done = self.game_env.is_terminal(game_state, params.game_params)
-        obs = self.game_env.get_obs(game_state, params.game_params)
+        obs = self._make_masked_obs(game_state, params)
         all_returns = self.game_env.get_returns(game_state)
 
         new_state = SAWrapperState(
@@ -188,7 +202,7 @@ class SingleAgentWrapper(Environment[SAWrapperState, SAWrapperParams]):
         game_state, _, _ = jax.lax.while_loop(
             opponent_cond, opponent_body, init_carry)
 
-        obs = self.game_env.get_obs(game_state, params.game_params)
+        obs = self._make_masked_obs(game_state, params)
 
         state = SAWrapperState(
             game_state=game_state,
@@ -199,8 +213,11 @@ class SingleAgentWrapper(Environment[SAWrapperState, SAWrapperParams]):
         return obs, state
 
     def get_obs(self, state, params=None, key=None):
-        return self.game_env.get_obs(state.game_state, params.game_params
-                                     if params else None)
+        if params is not None:
+            return self._make_masked_obs(state.game_state, params)
+        game_obs = self.game_env.get_obs(state.game_state, None)
+        mask = self.game_env.legal_action_mask(state.game_state)
+        return jnp.concatenate([mask, game_obs])
 
     def is_terminal(self, state, params):
         return self.game_env.is_terminal(state.game_state, params.game_params)
@@ -219,7 +236,7 @@ class SingleAgentWrapper(Environment[SAWrapperState, SAWrapperParams]):
     def observation_space(self, params=None):
         return spaces.Box(
             low=-jnp.inf, high=jnp.inf,
-            shape=(self._obs_dim,),
+            shape=(self._num_actions + self._obs_dim,),
             dtype=jnp.float32)
 
     def state_space(self, params=None):

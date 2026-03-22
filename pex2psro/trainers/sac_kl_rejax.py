@@ -19,6 +19,7 @@ from typing import Any
 from rejax.algos.sac import SAC
 from rejax.networks import DiscretePolicy
 from rejax.evaluate import evaluate as rejax_evaluate
+import distrax
 
 
 class SACKL(SAC):
@@ -26,29 +27,44 @@ class SACKL(SAC):
 
     Adds β · D_KL(π_ex ‖ π_θ) to the actor loss.
     Disables alpha auto-tuning (uses fixed entropy temperature).
+    Uses legal action masking from observation prefix.
     """
     beta: float = struct.field(pytree_node=False, default=0.0)
     fixed_alpha: float = struct.field(pytree_node=False, default=0.03)
     ex_params: Any = None
+    mask_actions: bool = struct.field(pytree_node=False, default=False)
+    num_actions: int = struct.field(pytree_node=False, default=0)
+
+    def _get_masked_dist(self, params, obs):
+        """Get action distribution with legal action masking applied.
+
+        Obs format: [legal_mask (num_actions), game_obs (obs_dim)].
+        """
+        dist = self.actor.apply(params, obs, method="_action_dist")
+        if not self.mask_actions:
+            return dist
+        mask = obs[..., :self.num_actions]
+        logits = jnp.log(dist.probs + 1e-8)
+        masked_logits = jnp.where(mask > 0, logits, -1e9)
+        return distrax.Categorical(logits=masked_logits)
 
     def update_actor(self, ts, mb):
-        """Override SAC's actor update to add KL regularization."""
+        """Override SAC's actor update to add KL regularization + masking."""
         rng, action_rng = jax.random.split(ts.rng)
         ts = ts.replace(rng=rng)
         alpha = jnp.float32(self.fixed_alpha)
 
         def actor_loss_fn(params):
-            dist = self.actor.apply(params, mb.obs, method="_action_dist")
+            dist = self._get_masked_dist(params, mb.obs)
             logprob = jnp.log(dist.probs + 1e-8)
             qs = self.vmap_critic(ts.critic_ts.params, mb.obs)
             loss_pi = alpha * logprob - qs.min(axis=0)
-            sac_loss = jnp.sum(jnp.exp(logprob) * loss_pi, axis=1).mean()
+            sac_loss = jnp.sum(dist.probs * loss_pi, axis=1).mean()
 
             # KL(π_ex ‖ π_θ) regularization
             kl = jnp.float32(0.0)
             if self.beta > 0 and self.ex_params is not None:
-                ex_dist = self.actor.apply(
-                    self.ex_params, mb.obs, method="_action_dist")
+                ex_dist = self._get_masked_dist(self.ex_params, mb.obs)
                 ex_logprob = jnp.log(ex_dist.probs + 1e-8)
                 kl = jnp.sum(
                     ex_dist.probs * (ex_logprob - logprob), axis=-1).mean()
@@ -64,6 +80,52 @@ class SACKL(SAC):
     def update_alpha(self, ts, logprob):
         """No-op: use fixed alpha, no auto-tuning."""
         return ts
+
+    def collect_transitions(self, ts):
+        """Override to apply legal action masking during data collection."""
+        from rejax.buffers import Minibatch
+
+        rng, rng_action = jax.random.split(ts.rng)
+        ts = ts.replace(rng=rng)
+
+        last_obs = ts.last_obs
+
+        if self.mask_actions:
+            # Apply legal action mask from observation prefix
+            dist = self.actor.apply(
+                ts.actor_ts.params, last_obs, method="_action_dist")
+            logits = jnp.log(dist.probs + 1e-8)
+            mask = last_obs[..., :self.num_actions]
+            masked_logits = jnp.where(mask > 0, logits, -1e9)
+            # Sample per-env actions
+            rng_keys = jax.random.split(rng_action, self.num_envs)
+            actions = jax.vmap(
+                lambda k, ml: jax.random.categorical(k, ml)
+            )(rng_keys, masked_logits)
+        else:
+            actions = self.actor.apply(
+                ts.actor_ts.params, last_obs, rng_action, method="act")
+
+        rng, rng_steps = jax.random.split(ts.rng)
+        ts = ts.replace(rng=rng)
+        rng_steps = jax.random.split(rng_steps, self.num_envs)
+        next_obs, env_state, rewards, dones, _ = self.vmap_step(
+            rng_steps, ts.env_state, actions, self.env_params
+        )
+
+        minibatch = Minibatch(
+            obs=ts.last_obs,
+            action=actions,
+            reward=rewards,
+            next_obs=next_obs,
+            done=dones,
+        )
+        ts = ts.replace(
+            last_obs=next_obs,
+            env_state=env_state,
+            global_step=ts.global_step + self.num_envs,
+        )
+        return ts, minibatch
 
 
 def train_sac_kl_rejax(
@@ -127,6 +189,9 @@ def train_sac_kl_rejax(
     # so we collect more eval episodes to compensate)
     num_eval_trajs = config.get("num_eval_trajs", 1000)
 
+    # Determine number of game actions for legal action masking
+    num_game_actions = sa_env.num_actions
+
     # rejax's create() handles env, agent creation, eval callback
     algo = SACKL.create(
         env=sa_env,
@@ -146,6 +211,8 @@ def train_sac_kl_rejax(
         beta=beta,
         fixed_alpha=fixed_alpha,
         ex_params=ex_params,
+        mask_actions=True,
+        num_actions=num_game_actions,
     )
 
     rng = jax.random.PRNGKey(seed)
@@ -180,8 +247,13 @@ def train_sac_kl_rejax(
         def step_fn(carry, _):
             state, key, obs, ret0, ret1, done_flag = carry
             key, k1, k2 = jax.random.split(key, 3)
-            action = algo.actor.apply(
-                ts.actor_ts.params, obs[None], k1, method="act")[0]
+            # Apply legal action masking during eval
+            dist = algo.actor.apply(
+                ts.actor_ts.params, obs[None], method="_action_dist")
+            logits = jnp.log(dist.probs[0] + 1e-8)
+            mask = obs[:num_game_actions]
+            masked_logits = jnp.where(mask > 0, logits, -1e9)
+            action = jax.random.categorical(k1, masked_logits)
             obs, state, reward, done, info = sa_env.step(k2, state, action, sa_params)
             ret0 = jnp.where(done & ~done_flag, info["returns_p0"], ret0)
             ret1 = jnp.where(done & ~done_flag, info["returns_p1"], ret1)

@@ -208,9 +208,11 @@ class BargainingEnv(Environment[BargainingState, BargainingParams]):
             starting_player=state.starting_player,
             agreement_reached=is_accept,
             discount_acc=new_discount,
-            game_over=is_accept | (jnp.where(is_accept, False, offer_terminal)),
-            returns_p0=jnp.where(is_accept, ret_p0_accept, jnp.float32(0.0)),
-            returns_p1=jnp.where(is_accept, ret_p1_accept, jnp.float32(0.0)),
+            game_over=state.game_over | is_accept | (jnp.where(is_accept, False, offer_terminal)),
+            returns_p0=jnp.where(state.game_over, state.returns_p0,
+                                 jnp.where(is_accept, ret_p0_accept, jnp.float32(0.0))),
+            returns_p1=jnp.where(state.game_over, state.returns_p1,
+                                 jnp.where(is_accept, ret_p1_accept, jnp.float32(0.0))),
             time=new_time,
         )
 
@@ -409,8 +411,10 @@ class BargainingEnv(Environment[BargainingState, BargainingParams]):
             starting_player=state.starting_player,
             agreement_reached=is_accept,
             discount_acc=new_discount,
-            game_over=is_accept | jnp.where(is_accept, False, offer_terminal),
-            returns_p0=jnp.where(is_accept, ret_p0_accept, jnp.float32(0.0)),
-            returns_p1=jnp.where(is_accept, ret_p1_accept, jnp.float32(0.0)),
+            game_over=state.game_over | is_accept | jnp.where(is_accept, False, offer_terminal),
+            returns_p0=jnp.where(state.game_over, state.returns_p0,
+                                 jnp.where(is_accept, ret_p0_accept, jnp.float32(0.0))),
+            returns_p1=jnp.where(state.game_over, state.returns_p1,
+                                 jnp.where(is_accept, ret_p1_accept, jnp.float32(0.0))),
             time=new_time,
         )
