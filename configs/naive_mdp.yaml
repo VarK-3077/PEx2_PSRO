@@ -1,0 +1,72 @@
+# Naive MDP proof-of-concept (Ex²PSRO paper Section 5.1, Figure 3-4)
+# Expected: welfare converges toward 38.0 (Equilibrium 2)
+#
+# Paper values:
+#   β_init = 0.1 (Figure 4 caption)
+#   S_β = 25 (Section 5.2)
+#   max_game_length = 10 (Section 5.1)
+#   BC epochs = 50, BC LR = 3e-4, BC batch = 256 (Table 2)
+#   Network depth = 2, width = 50 (Table 2)
+#   Discount = 0.99 (Table 2)
+#   Policy LR = 3e-5, Value LR = 3e-4 (Table 2)
+#   SAC batch = 64 (Table 2)
+
+game:
+  name: naive_mdp
+  params:
+    max_game_length: 10
+  n_players: 2
+  symmetric: true
+  obs_type: observation
+
+sac:
+  hidden_sizes: [50, 50]       # Table 2: depth=2, width=50
+  actor_lr: 3.0e-5             # Table 2: Policy LR
+  critic_lr: 3.0e-4            # Table 2: Value LR
+  lr: 3.0e-4                   # Alpha optimizer LR
+  gamma: 0.99                  # Table 2: Discount Factor
+  tau: 0.005                   # Soft target update
+  alpha: 0.03                  # Table 2: Entropy Temperature (fixed, no auto-tune)
+  batch_size: 64               # Table 2: Batch Size
+  buffer_size: 100000          # Table 2: Max Buffer Size
+  total_steps: 5000            # Small game — 5K steps sufficient
+  warmup_steps: 1000           # Table 2: min_buffer_size_to_learn
+  update_every: 10             # Gradient update every N env steps (matches reference)
+  log_interval: 1000
+
+consensus:
+  enabled: true
+  bc_lr: 3.0e-4                # Table 2: BC Learning Rate
+  bc_epochs: 50                # Table 2: BC Epochs
+  bc_batch_size: 256           # Table 2: BC Batch Size
+  bc_min_entropy: 0.01         # Low threshold — let BC train for all epochs on small game
+  hidden_size: 50              # Table 2: BC Network Width (match network)
+  n_hidden: 2                  # Table 2: BC Network Depth
+  policy_constraint: 0.1       # β_init (Figure 4 caption)
+  policy_constraint_steps: 25  # S_β (Section 5.2)
+  exploration_type: Ex2PSRO
+  clear_trajectories: false
+
+psro:
+  iterations: 20               # Figure 4: ~20 iterations shown
+  sims_per_entry: 200          # Section 5.2
+  training_steps: 5000         # Per-iteration SAC env steps
+  meta_strategy: prd_collab    # Section 5.2: RRD
+  number_policies_selected: 1
+  prd_iterations: 50000
+  prd_gamma: 0.0
+
+rrd:
+  lambda_init: 5.0             # RRD regret threshold (annealed)
+  lambda_final: 0.0
+  explore_init: 0.0
+  explore_final: 0.0
+  anneal_steps: 25             # S_β = 25
+
+buffer:
+  welfare_top_n: 1000          # Top-N trajectories used for BC training (Eq. 2)
+  max_buffer_size: 100000      # Hard cap on total stored trajectories
+  criterion: ex2psro           # C(τ) = min_p V^p (Eq. 2)
+
+seed: 1
+save_path: ./results/naive_mdp

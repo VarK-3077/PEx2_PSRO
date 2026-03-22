@@ -1,0 +1,59 @@
+# Bargaining game (Ex²PSRO paper Section 5.1)
+
+game:
+  name: bargaining_generalized
+  params:
+    discount: 0.99
+  n_players: 2
+  symmetric: true
+  obs_type: information_state
+
+sac:
+  hidden_sizes: [100, 100]
+  actor_lr: 3.0e-5
+  critic_lr: 3.0e-4
+  lr: 3.0e-4
+  gamma: 0.99
+  tau: 0.005
+  alpha: 0.1
+  batch_size: 64
+  buffer_size: 100000
+  total_steps: 100000
+  warmup_steps: 1000
+  log_interval: 10000
+
+consensus:
+  enabled: true
+  bc_lr: 3.0e-4
+  bc_epochs: 1
+  bc_batch_size: 128
+  bc_min_entropy: 0.8
+  hidden_size: 100
+  n_hidden: 2
+  policy_constraint: 0.0003   # β_init (from paper Table 5)
+  policy_constraint_steps: 25
+  exploration_type: Ex2PSRO
+  clear_trajectories: false
+
+psro:
+  iterations: 30
+  sims_per_entry: 200
+  training_steps: 100000
+  meta_strategy: prd_collab
+  number_policies_selected: 1
+  prd_iterations: 50000
+  prd_gamma: 0.0
+
+rrd:
+  lambda_init: 5.0
+  lambda_final: 0.0
+  explore_init: 0.0
+  explore_final: 0.0
+  anneal_steps: 25
+
+buffer:
+  welfare_top_n: 100000
+  criterion: ex2psro
+
+seed: 1
+save_path: ./results/bargaining
