@@ -54,6 +54,8 @@ def run(cfg: PEx2Config):
         "naive_mdp", NaiveMDPEnv)
     rl_oracle_cooperative.RLOracleCooperative.register_jax_env(
         "bargaining_generalized", BargainingEnv)
+    rl_oracle_cooperative.RLOracleCooperative.register_jax_env(
+        "bargaining", BargainingEnv)
 
     # Load game natively via pyspiel
     game = pyspiel.load_game(cfg.game.name, cfg.game.params)
@@ -65,9 +67,16 @@ def run(cfg: PEx2Config):
 
     env = rl_environment.Environment(game, observation_type=obs_type)
 
-    # Dimensions
-    state_representation_size = env.observation_spec()["info_state"][0]
-    num_actions = env.action_spec()["num_actions"]
+    # Dimensions — use JAX env if available, else OpenSpiel
+    jax_env_class = rl_oracle_cooperative.RLOracleCooperative._JAX_NATIVE_GAMES.get(
+        cfg.game.name)
+    if jax_env_class is not None:
+        _jax_env = jax_env_class()
+        state_representation_size = _jax_env.observation_space().shape[0]
+        num_actions = _jax_env.num_actions
+    else:
+        state_representation_size = env.observation_spec()["info_state"][0]
+        num_actions = env.action_spec()["num_actions"]
 
     print("\n" + "=" * 60)
     print("PEx2PSRO: {}".format(cfg.game.name))
@@ -114,6 +123,7 @@ def run(cfg: PEx2Config):
     # SAC config dict
     from dataclasses import asdict
     sac_config = asdict(cfg.sac)
+    sac_config["state_representation_size"] = state_representation_size
 
     # best_response_kwargs: passed to Imitation.__init__ when creating policy shells
     best_response_kwargs = {

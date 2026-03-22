@@ -12,7 +12,7 @@ from typing import Optional
 @dataclass
 class GameConfig:
     name: str = "naive_mdp"
-    params: dict = field(default_factory=lambda: {"max_game_length": 10})
+    params: dict = field(default_factory=dict)  # game-specific, fully replaced from YAML
     n_players: int = 2
     symmetric: bool = True
     obs_type: str = "observation"  # "observation" or "information_state"

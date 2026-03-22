@@ -1,13 +1,9 @@
 """JAX-native Bargaining game environment (gymnax-compatible).
 
-A 2-player sequential bargaining game over a pool of items.
-Players alternate making offers (proposing a division of items).
-The other player can accept or counter-offer.
-Episode ends when an offer is accepted or max offers reached.
+Faithfully ports the C++ OpenSpiel "bargaining" game (Lewis et al., 2017).
+Uses pre-loaded instances, proper γ^t discount, and 93-dim observation tensors.
 
-Rewards are terminal only: each player gets dot(valuation, items_received).
-
-Matches: open_spiel/python/games/bargaining_generalized.py
+Matches: open_spiel/games/bargaining.cc
 """
 
 import jax
@@ -21,60 +17,118 @@ import gymnax.environments.spaces as spaces
 from gymnax.environments.environment import Environment, EnvParams
 
 
-# Pre-compute all valid offers for item_types=3, max_pool=7
-ITEM_TYPES = 3
-MAX_POOL_SIZE = 7
-MIN_POOL_SIZE = 5
-MAX_TOTAL_VALUATION = 10
-MIN_TOTAL_VALUATION = 5
-MAX_GAME_LENGTH = 10
+# ============================================================================
+# Constants matching C++ bargaining.h
+# ============================================================================
 
-def _compute_offer_map():
-    """Pre-compute all valid offers as a static JAX array."""
+NUM_ITEM_TYPES = 3
+POOL_MAX_NUM_ITEMS = 7
+POOL_MIN_NUM_ITEMS = 5
+TOTAL_VALUE_ALL_ITEMS = 10
+NUM_PLAYERS = 2
+DEFAULT_MAX_TURNS = 10
+DEFAULT_DISCOUNT = 1.0
+
+# Pre-compute all valid offers (C++ CreateOffers, item 0 varies fastest)
+def _create_offers():
     offers = []
-    for c in itertools.product(
-            range(0, MAX_POOL_SIZE - ITEM_TYPES + 2), repeat=ITEM_TYPES):
-        if sum(c) <= MAX_POOL_SIZE:
-            offers.append(c)
+    for k in range(POOL_MAX_NUM_ITEMS + 1):
+        for j in range(POOL_MAX_NUM_ITEMS + 1):
+            for i in range(POOL_MAX_NUM_ITEMS + 1):
+                if i + j + k <= POOL_MAX_NUM_ITEMS:
+                    offers.append((i, j, k))
     return jnp.array(offers, dtype=jnp.int32)
 
-OFFER_MAP = _compute_offer_map()  # shape (num_offers, 3)
-NUM_OFFERS = OFFER_MAP.shape[0]
-ACCEPT_IDX = NUM_OFFERS
-NUM_ACTIONS = NUM_OFFERS + 1  # offers + accept
+OFFER_MAP = _create_offers()        # shape (120, 3)
+NUM_OFFERS = OFFER_MAP.shape[0]     # 120
+ACCEPT_IDX = NUM_OFFERS             # 120
+NUM_ACTIONS = NUM_OFFERS + 1        # 121
 
-# Observation: [agreement(1), num_offers(1), pool(3), valuation(3), last_offer(3)] = 11
-OBS_DIM = 11
+# Observation tensor: 1 + 11 + 3*8 + 3*11 + 3*8 = 93
+OBS_DIM = (1 + (DEFAULT_MAX_TURNS + 1) +
+           NUM_ITEM_TYPES * (POOL_MAX_NUM_ITEMS + 1) +
+           NUM_ITEM_TYPES * (TOTAL_VALUE_ALL_ITEMS + 1) +
+           NUM_ITEM_TYPES * (POOL_MAX_NUM_ITEMS + 1))
+assert OBS_DIM == 93
 
+# Default instances from C++ kDefaultInstancesString (bargaining.h:72-92)
+# 20 instances: 10 base × 2 symmetric (player values swapped in each pair)
+# Format: (pool, p0_values, p1_values)
+_DEFAULT_INSTANCES = [
+    ([1,2,3], [8,1,0], [4,0,2]),
+    ([1,2,3], [4,0,2], [8,1,0]),
+    ([1,4,1], [4,1,2], [2,2,0]),
+    ([1,4,1], [2,2,0], [4,1,2]),
+    ([2,2,1], [1,1,6], [0,4,2]),
+    ([2,2,1], [0,4,2], [1,1,6]),
+    ([1,4,1], [9,0,1], [2,2,0]),
+    ([1,4,1], [2,2,0], [9,0,1]),
+    ([1,4,1], [5,1,1], [0,1,6]),
+    ([1,4,1], [0,1,6], [5,1,1]),
+    ([4,1,1], [2,1,1], [1,0,6]),
+    ([4,1,1], [1,0,6], [2,1,1]),
+    ([3,1,1], [1,4,3], [0,2,8]),
+    ([3,1,1], [0,2,8], [1,4,3]),
+    ([1,1,3], [0,1,3], [1,3,2]),
+    ([1,1,3], [1,3,2], [0,1,3]),
+    ([1,3,1], [2,2,2], [10,0,0]),
+    ([1,3,1], [10,0,0], [2,2,2]),
+    ([1,2,2], [2,3,1], [4,0,3]),
+    ([1,2,2], [4,0,3], [2,3,1]),
+]
+
+DEFAULT_POOLS = jnp.array([i[0] for i in _DEFAULT_INSTANCES], dtype=jnp.int32)
+DEFAULT_VALUES_P0 = jnp.array([i[1] for i in _DEFAULT_INSTANCES], dtype=jnp.int32)
+DEFAULT_VALUES_P1 = jnp.array([i[2] for i in _DEFAULT_INSTANCES], dtype=jnp.int32)
+NUM_INSTANCES = len(_DEFAULT_INSTANCES)  # 20
+
+
+# ============================================================================
+# State and Params
+# ============================================================================
 
 @struct.dataclass
 class BargainingState:
-    pool: jnp.int32               # shape (3,)
-    valuations_p0: jnp.float32    # shape (3,)
-    valuations_p1: jnp.float32    # shape (3,)
-    last_offer: jnp.int32         # shape (3,) — most recent offer
-    num_offers: jnp.int32         # scalar
-    curr_player: jnp.int32        # 0 or 1
+    pool: jnp.int32                # (3,)
+    values_p0: jnp.int32           # (3,) — integer valuations
+    values_p1: jnp.int32           # (3,)
+    offers: jnp.int32              # (max_turns, 3) — padded offer history
+    num_offers: jnp.int32          # how many offers made so far
+    curr_player: jnp.int32         # 0 or 1
+    starting_player: jnp.int32     # who went first (for proposer calculation)
     agreement_reached: jnp.bool_
-    offering_player: jnp.int32    # who made the accepted offer
+    discount_acc: jnp.float32      # accumulated discount multiplier
     game_over: jnp.bool_
     returns_p0: jnp.float32
     returns_p1: jnp.float32
-    time: jnp.int32
+    time: jnp.int32                # move_number (chance=0, first action=1, etc.)
 
 
 @struct.dataclass
 class BargainingParams(EnvParams):
-    max_game_length: int = MAX_GAME_LENGTH
+    max_game_length: int = DEFAULT_MAX_TURNS
     discount: float = 0.99
+    max_steps_in_episode: int = DEFAULT_MAX_TURNS
 
+
+# ============================================================================
+# Helper: cumulative one-hot (thermometer encoding)
+# ============================================================================
+
+def _cumulative_onehot(value, max_size):
+    """Returns array of size max_size with indices 0..value set to 1.0."""
+    return (jnp.arange(max_size) <= value).astype(jnp.float32)
+
+
+# ============================================================================
+# Environment
+# ============================================================================
 
 class BargainingEnv(Environment[BargainingState, BargainingParams]):
-    """JAX-native 2-player Bargaining game.
+    """JAX-native 2-player Bargaining game matching C++ OpenSpiel implementation.
 
-    This is a 2-PLAYER env. Use with SingleAgentWrapper for SAC training.
-
-    Observation: [agreement(1), num_offers(1), pool(3), valuation(3), last_offer(3)]
+    Observation: 93-dim tensor with cumulative one-hot encoding.
+    Actions: 120 offers + 1 accept = 121 total.
     """
 
     @property
@@ -84,70 +138,88 @@ class BargainingEnv(Environment[BargainingState, BargainingParams]):
     def step_env(self, key, state, action, params):
         """Apply one action (offer or accept)."""
         action = jnp.int32(action)
-        is_accept = (action == ACCEPT_IDX) & (state.num_offers > 0)
+
+        # Discount update: C++ applies at move_number_ >= 3 BEFORE DoApplyAction.
+        # move_number_ is the count BEFORE this action is applied (base class
+        # increments AFTER DoApplyAction). So move_number_=3 means this is
+        # the 4th call to DoApplyAction (chance=0, first_action=1, second=2, third=3).
+        # In our JAX env: time=1 after reset (chance resolved), incremented each step.
+        # So state.time before step = move_number_ before DoApplyAction.
+        # Discount applies when state.time >= 3 (i.e., 3rd+ real action).
+        new_time = state.time + 1
+        new_discount = jnp.where(
+            (state.time >= 3) & (params.discount < 1.0),
+            state.discount_acc * params.discount,
+            state.discount_acc)
 
         # --- Accept path ---
-        offering_player_if_accept = 1 - state.curr_player  # the OTHER player made the offer
-        last_offer = state.last_offer
+        is_accept = (action == ACCEPT_IDX) & (state.num_offers > 0)
 
-        # Compute terminal rewards if accepting
-        val_p0 = state.valuations_p0
-        val_p1 = state.valuations_p1
-        pool = state.pool
+        # Proposer formula: C++ line 95
+        # ((offers_.size() + 1 + starting_player_) % 2)
+        proposer = ((state.num_offers + 1 + state.starting_player) % 2)
+        other = 1 - proposer
 
-        # Offering player gets what they proposed
-        offer_items = last_offer
-        leftover_items = pool - offer_items
+        # Last offer quantities
+        last_offer_idx = jnp.maximum(state.num_offers - 1, 0)
+        last_offer = state.offers[last_offer_idx]
 
-        # Rewards depend on who offered
-        reward_offering = jnp.dot(
-            jnp.where(offering_player_if_accept == 0, val_p0, val_p1).astype(jnp.float32),
-            offer_items.astype(jnp.float32))
-        reward_other = jnp.dot(
-            jnp.where(offering_player_if_accept == 0, val_p1, val_p0).astype(jnp.float32),
-            leftover_items.astype(jnp.float32))
+        # Proposer's values and other's values
+        proposer_values = jnp.where(
+            proposer == 0, state.values_p0, state.values_p1)
+        other_values = jnp.where(
+            proposer == 0, state.values_p1, state.values_p0)
 
-        returns_p0_accept = jnp.where(
-            offering_player_if_accept == 0, reward_offering, reward_other)
-        returns_p1_accept = jnp.where(
-            offering_player_if_accept == 0, reward_other, reward_offering)
+        ret_proposer = jnp.dot(
+            proposer_values.astype(jnp.float32),
+            last_offer.astype(jnp.float32))
+        ret_other = jnp.dot(
+            other_values.astype(jnp.float32),
+            (state.pool - last_offer).astype(jnp.float32))
+
+        # Apply discount
+        ret_proposer = ret_proposer * new_discount
+        ret_other = ret_other * new_discount
+
+        # Assign to p0/p1
+        ret_p0_accept = jnp.where(proposer == 0, ret_proposer, ret_other)
+        ret_p1_accept = jnp.where(proposer == 0, ret_other, ret_proposer)
 
         # --- Offer path ---
-        # Look up the offer from OFFER_MAP
-        # Clamp action to valid range for offer lookup
         offer_idx = jnp.clip(action, 0, NUM_OFFERS - 1)
         new_offer = OFFER_MAP[offer_idx]
+
+        # Write offer into history
+        new_offers = state.offers.at[state.num_offers].set(new_offer)
         new_num_offers = state.num_offers + 1
 
-        # Check if max offers exceeded (disagreement)
-        max_exceeded = new_num_offers > params.max_game_length
+        # Terminal: num_offers >= max_turns
+        offer_terminal = new_num_offers >= params.max_game_length
 
         # --- Combine paths ---
         new_state = BargainingState(
             pool=state.pool,
-            valuations_p0=state.valuations_p0,
-            valuations_p1=state.valuations_p1,
-            last_offer=jnp.where(is_accept, state.last_offer, new_offer),
+            values_p0=state.values_p0,
+            values_p1=state.values_p1,
+            offers=jnp.where(is_accept, state.offers, new_offers),
             num_offers=jnp.where(is_accept, state.num_offers, new_num_offers),
-            curr_player=1 - state.curr_player,
+            curr_player=jnp.where(is_accept, state.curr_player,
+                                  1 - state.curr_player),
+            starting_player=state.starting_player,
             agreement_reached=is_accept,
-            offering_player=jnp.where(
-                is_accept, offering_player_if_accept, state.offering_player),
-            game_over=is_accept | max_exceeded,
-            returns_p0=jnp.where(is_accept, returns_p0_accept, jnp.float32(0.0)),
-            returns_p1=jnp.where(is_accept, returns_p1_accept, jnp.float32(0.0)),
-            time=state.time + 1,
+            discount_acc=new_discount,
+            game_over=is_accept | (jnp.where(is_accept, False, offer_terminal)),
+            returns_p0=jnp.where(is_accept, ret_p0_accept, jnp.float32(0.0)),
+            returns_p1=jnp.where(is_accept, ret_p1_accept, jnp.float32(0.0)),
+            time=new_time,
         )
 
         done = new_state.game_over
 
-        # Terminal reward for training player (0 if disagreement)
-        reward = jnp.where(
-            state.curr_player == 0,
-            new_state.returns_p0,
-            new_state.returns_p1)
-        # Only give reward at terminal
-        reward = jnp.where(done, reward, jnp.float32(0.0))
+        # Reward = terminal returns for the player who just acted
+        reward_p0 = jnp.where(done, new_state.returns_p0, jnp.float32(0.0))
+        reward_p1 = jnp.where(done, new_state.returns_p1, jnp.float32(0.0))
+        reward = jnp.where(state.curr_player == 0, reward_p0, reward_p1)
 
         obs = self.get_obs(new_state, params)
 
@@ -159,81 +231,92 @@ class BargainingEnv(Environment[BargainingState, BargainingParams]):
         return obs, new_state, reward, done, info
 
     def reset_env(self, key, params):
-        """Reset: sample pool and valuations randomly."""
-        key, k_pool, k_val0, k_val1, k_player = jax.random.split(key, 5)
+        """Reset: sample instance and starting player (chance node resolution)."""
+        # Symmetric: 40 outcomes = 20 instances × 2 starting players
+        # C++ line 424-426: action = 2*i + j
+        chance_action = jax.random.randint(key, (), 0, NUM_INSTANCES * 2)
+        instance_idx = chance_action // 2
+        starting_player = chance_action % 2
 
-        # Sample pool: each item count in [1, max_pool - (item_types-1)]
-        # Keep sampling until valid (sum in [min_pool, max_pool])
-        # For JIT, use rejection sampling with a fixed max attempts
-        def sample_pool(key):
-            pool = jax.random.randint(
-                key, (ITEM_TYPES,), 1, MAX_POOL_SIZE - (ITEM_TYPES - 2))
-            return pool
-
-        pool = sample_pool(k_pool)
-        # Clip sum to valid range
-        pool_sum = jnp.sum(pool)
-        # If sum > max, scale down; if sum < min, scale up
-        pool = jnp.where(
-            pool_sum > MAX_POOL_SIZE,
-            jnp.clip(pool, 1, MAX_POOL_SIZE // ITEM_TYPES),
-            pool)
-        pool = jnp.maximum(pool, 1)  # ensure at least 1 of each
-
-        # Sample valuations: uniform in [1, max_val - (item_types-1)]
-        val_p0 = jax.random.uniform(
-            k_val0, (ITEM_TYPES,),
-            minval=1.0,
-            maxval=float(MAX_TOTAL_VALUATION - (ITEM_TYPES - 1)))
-        val_p1 = jax.random.uniform(
-            k_val1, (ITEM_TYPES,),
-            minval=1.0,
-            maxval=float(MAX_TOTAL_VALUATION - (ITEM_TYPES - 1)))
-
-        # Random starting player
-        starting_player = jax.random.randint(k_player, (), 0, 2)
+        pool = DEFAULT_POOLS[instance_idx]
+        values_p0 = DEFAULT_VALUES_P0[instance_idx]
+        values_p1 = DEFAULT_VALUES_P1[instance_idx]
 
         state = BargainingState(
             pool=pool,
-            valuations_p0=val_p0,
-            valuations_p1=val_p1,
-            last_offer=jnp.zeros(ITEM_TYPES, dtype=jnp.int32),
+            values_p0=values_p0,
+            values_p1=values_p1,
+            offers=jnp.zeros((DEFAULT_MAX_TURNS, NUM_ITEM_TYPES),
+                             dtype=jnp.int32),
             num_offers=jnp.int32(0),
             curr_player=starting_player,
+            starting_player=starting_player,
             agreement_reached=jnp.bool_(False),
-            offering_player=jnp.int32(-1),
+            discount_acc=jnp.float32(1.0),
             game_over=jnp.bool_(False),
             returns_p0=jnp.float32(0.0),
             returns_p1=jnp.float32(0.0),
-            time=jnp.int32(0),
+            time=jnp.int32(1),  # move_number 0 was the chance node
         )
 
         obs = self.get_obs(state, params)
         return obs, state
 
     def get_obs(self, state, params=None, key=None):
-        """Observation: [agreement(1), num_offers(1), pool(3), valuation(3), last_offer(3)]."""
-        agreement = jnp.array([state.agreement_reached.astype(jnp.float32)])
-        num_offers = jnp.array([state.num_offers.astype(jnp.float32)])
-        pool = state.pool.astype(jnp.float32)
+        """93-dim observation tensor with cumulative one-hot encoding.
 
-        # Valuation for current player
-        valuation = jnp.where(
-            state.curr_player == 0,
-            state.valuations_p0,
-            state.valuations_p1)
+        Matches C++ ObservationTensor (bargaining.cc:189-242).
+        Returns observation for curr_player.
+        """
+        obs = jnp.zeros(OBS_DIM, dtype=jnp.float32)
+        offset = 0
 
-        last_offer = state.last_offer.astype(jnp.float32)
+        # 1. Agreement reached? (1 element)
+        obs = obs.at[offset].set(state.agreement_reached.astype(jnp.float32))
+        offset += 1
 
-        return jnp.concatenate([agreement, num_offers, pool, valuation, last_offer])
+        # 2. Offer count — C++ line 210: values[offers_.size()] = 1
+        # NOTE: C++ uses ABSOLUTE index (not offset-relative), matching C++ behavior
+        obs = obs.at[state.num_offers].set(1.0)
+        offset += DEFAULT_MAX_TURNS + 1  # 11
+
+        # 3. Pool — cumulative one-hot per item (3 × 8)
+        for i in range(NUM_ITEM_TYPES):
+            cum = _cumulative_onehot(state.pool[i], POOL_MAX_NUM_ITEMS + 1)
+            obs = obs.at[offset:offset + POOL_MAX_NUM_ITEMS + 1].set(cum)
+            offset += POOL_MAX_NUM_ITEMS + 1
+
+        # 4. Current player's values — cumulative one-hot per item (3 × 11)
+        my_values = jnp.where(
+            state.curr_player == 0, state.values_p0, state.values_p1)
+        for i in range(NUM_ITEM_TYPES):
+            cum = _cumulative_onehot(
+                my_values[i], TOTAL_VALUE_ALL_ITEMS + 1)
+            obs = obs.at[offset:offset + TOTAL_VALUE_ALL_ITEMS + 1].set(cum)
+            offset += TOTAL_VALUE_ALL_ITEMS + 1
+
+        # 5. Last offer — cumulative one-hot per item (3 × 8)
+        # Only if there's at least one offer (C++ lines 230-238)
+        has_offers = state.num_offers > 0
+        last_offer_idx = jnp.maximum(state.num_offers - 1, 0)
+        last_offer = state.offers[last_offer_idx]
+        for i in range(NUM_ITEM_TYPES):
+            cum = _cumulative_onehot(
+                last_offer[i], POOL_MAX_NUM_ITEMS + 1)
+            # Zero out if no offers yet
+            cum = jnp.where(has_offers, cum, jnp.zeros_like(cum))
+            obs = obs.at[offset:offset + POOL_MAX_NUM_ITEMS + 1].set(cum)
+            offset += POOL_MAX_NUM_ITEMS + 1
+
+        return obs
 
     def is_terminal(self, state, params):
         return state.game_over
 
     def legal_action_mask(self, state):
-        """Returns shape (NUM_ACTIONS,) mask."""
-        # All offers where each item count <= pool count are legal
-        offer_legal = jnp.all(OFFER_MAP <= state.pool[None, :], axis=1)  # (num_offers,)
+        """121-dim mask: legal offers + accept."""
+        # Each offer is legal if all quantities <= pool
+        offer_legal = jnp.all(OFFER_MAP <= state.pool[None, :], axis=1)
 
         # Accept is legal only after first offer
         accept_legal = (state.num_offers > 0).astype(jnp.float32)
@@ -243,13 +326,13 @@ class BargainingEnv(Environment[BargainingState, BargainingParams]):
             jnp.array([accept_legal])
         ])
 
-        # If game is over, no actions legal
+        # If game is over, nothing is legal
         mask = jnp.where(state.game_over, jnp.zeros_like(mask), mask)
         return mask
 
     @property
     def name(self):
-        return "BargainingGeneralized"
+        return "Bargaining"
 
     @property
     def num_actions(self):
@@ -260,7 +343,7 @@ class BargainingEnv(Environment[BargainingState, BargainingParams]):
 
     def observation_space(self, params=None):
         return spaces.Box(
-            low=-jnp.inf, high=jnp.inf,
+            low=0.0, high=1.0,
             shape=(OBS_DIM,),
             dtype=jnp.float32)
 
@@ -270,55 +353,64 @@ class BargainingEnv(Environment[BargainingState, BargainingParams]):
     # === Additional methods for SingleAgentWrapper ===
 
     def get_obs_for_player(self, state, player, params=None):
-        """Get observation for a specific player."""
-        # Swap valuation based on player
-        modified_state = state.replace(curr_player=player)
-        return self.get_obs(modified_state, params)
+        modified = state.replace(curr_player=player)
+        return self.get_obs(modified, params)
 
     def get_returns(self, state):
         return jnp.array([state.returns_p0, state.returns_p1])
 
     def apply_action(self, state, action, params):
-        """Apply action and return new state only."""
+        """Apply action, return new state only (for SA wrapper)."""
         action = jnp.int32(action)
+        new_time = state.time + 1
+
+        new_discount = jnp.where(
+            (state.time >= 3) & (params.discount < 1.0),
+            state.discount_acc * params.discount,
+            state.discount_acc)
+
         is_accept = (action == ACCEPT_IDX) & (state.num_offers > 0)
 
-        offering_player_if_accept = 1 - state.curr_player
-        offer_items = state.last_offer
-        leftover_items = state.pool - offer_items
+        proposer = ((state.num_offers + 1 + state.starting_player) % 2)
+        other = 1 - proposer
 
-        val_p0 = state.valuations_p0
-        val_p1 = state.valuations_p1
+        last_offer_idx = jnp.maximum(state.num_offers - 1, 0)
+        last_offer = state.offers[last_offer_idx]
 
-        reward_offering = jnp.dot(
-            jnp.where(offering_player_if_accept == 0, val_p0, val_p1).astype(jnp.float32),
-            offer_items.astype(jnp.float32))
-        reward_other = jnp.dot(
-            jnp.where(offering_player_if_accept == 0, val_p1, val_p0).astype(jnp.float32),
-            leftover_items.astype(jnp.float32))
+        proposer_values = jnp.where(
+            proposer == 0, state.values_p0, state.values_p1)
+        other_values = jnp.where(
+            proposer == 0, state.values_p1, state.values_p0)
 
-        returns_p0_accept = jnp.where(
-            offering_player_if_accept == 0, reward_offering, reward_other)
-        returns_p1_accept = jnp.where(
-            offering_player_if_accept == 0, reward_other, reward_offering)
+        ret_proposer = jnp.dot(
+            proposer_values.astype(jnp.float32),
+            last_offer.astype(jnp.float32)) * new_discount
+        ret_other = jnp.dot(
+            other_values.astype(jnp.float32),
+            (state.pool - last_offer).astype(jnp.float32)) * new_discount
+
+        ret_p0_accept = jnp.where(proposer == 0, ret_proposer, ret_other)
+        ret_p1_accept = jnp.where(proposer == 0, ret_other, ret_proposer)
 
         offer_idx = jnp.clip(action, 0, NUM_OFFERS - 1)
         new_offer = OFFER_MAP[offer_idx]
+        new_offers = state.offers.at[state.num_offers].set(new_offer)
         new_num_offers = state.num_offers + 1
-        max_exceeded = new_num_offers > params.max_game_length
+        offer_terminal = new_num_offers >= params.max_game_length
 
         return BargainingState(
             pool=state.pool,
-            valuations_p0=state.valuations_p0,
-            valuations_p1=state.valuations_p1,
-            last_offer=jnp.where(is_accept, state.last_offer, new_offer),
+            values_p0=state.values_p0,
+            values_p1=state.values_p1,
+            offers=jnp.where(is_accept, state.offers, new_offers),
             num_offers=jnp.where(is_accept, state.num_offers, new_num_offers),
-            curr_player=1 - state.curr_player,
+            curr_player=jnp.where(is_accept, state.curr_player,
+                                  1 - state.curr_player),
+            starting_player=state.starting_player,
             agreement_reached=is_accept,
-            offering_player=jnp.where(
-                is_accept, offering_player_if_accept, state.offering_player),
-            game_over=is_accept | max_exceeded,
-            returns_p0=jnp.where(is_accept, returns_p0_accept, jnp.float32(0.0)),
-            returns_p1=jnp.where(is_accept, returns_p1_accept, jnp.float32(0.0)),
-            time=state.time + 1,
+            discount_acc=new_discount,
+            game_over=is_accept | jnp.where(is_accept, False, offer_terminal),
+            returns_p0=jnp.where(is_accept, ret_p0_accept, jnp.float32(0.0)),
+            returns_p1=jnp.where(is_accept, ret_p1_accept, jnp.float32(0.0)),
+            time=new_time,
         )

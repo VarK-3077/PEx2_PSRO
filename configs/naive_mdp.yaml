@@ -44,7 +44,7 @@ consensus:
   bc_min_entropy: 0.01         # Low threshold — let BC train for all epochs on small game
   hidden_size: 50              # Table 2: BC Network Width (match network)
   n_hidden: 2                  # Table 2: BC Network Depth
-  policy_constraint: 0.3       # β=0 — vanilla PSRO (no KL regularization) beta
+  policy_constraint: 1.0       # β=0 — vanilla PSRO (no KL regularization) beta
   policy_constraint_steps: 25  # S_β (Section 5.2)
   exploration_type: Ex2PSRO
   clear_trajectories: false

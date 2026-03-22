@@ -399,23 +399,29 @@ class Imitation(rl_agent.AbstractAgent):
     def add_batch(self, obs, actions):
         """Add numpy arrays directly from welfare buffer to replay buffer.
 
-        The welfare buffer stores obs as [action_mask, info_state] to match
-        the SAC format. BC only needs info_state, so we strip the mask prefix.
+        Handles obs that may have a mask prefix (strips to info_state size).
+        Filters out invalid actions (negative or out of range).
 
         Args:
-            obs: np.ndarray of shape (N, mask_dim + info_state_dim)
+            obs: np.ndarray of shape (N, obs_dim)
             actions: np.ndarray of shape (N,) with integer action indices
         """
         for i in range(len(obs)):
-            # Strip action mask prefix — BC network expects info_state only
+            act = int(actions[i])
+            # Skip invalid actions (padding from JAX scan, or out of range)
+            if act < 0 or act >= self._num_actions:
+                continue
+
+            # Strip action mask prefix if obs is larger than expected
             full_obs = obs[i]
             if len(full_obs) > self.state_representation_size:
                 info_state = full_obs[-self.state_representation_size:]
             else:
                 info_state = full_obs
+
             transition = Transition(
                 info_state=info_state,
-                action=int(actions[i]),
+                action=act,
                 reward=0.0,
                 ret=np.zeros(self.num_players))
             self._replay_buffer.add(transition)

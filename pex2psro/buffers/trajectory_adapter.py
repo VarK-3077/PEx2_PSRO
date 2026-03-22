@@ -43,22 +43,13 @@ def openspiel_to_buffer_format(trajectories, actions, returns, num_players,
             info_state = np.array(
                 timestep.observations["info_state"][player], dtype=np.float32)
 
-            # Build action mask if legal_actions available, else all-ones
-            if "legal_actions" in timestep.observations:
-                legal_actions = timestep.observations["legal_actions"][player]
-                n_act = num_actions if num_actions else (
-                    max(max(legal_actions) + 1, 1) if legal_actions else 1)
-                mask = np.zeros(n_act, dtype=np.float32)
-                if legal_actions:
-                    mask[legal_actions] = 1.0
-            else:
-                # TimeSteps from abstract_meta_trainer.sample_episode don't
-                # have legal_actions — use all-ones mask
-                n_act = num_actions if num_actions else 2  # fallback
-                mask = np.ones(n_act, dtype=np.float32)
-
-            # Match SAC format: obs = [mask, info_state]
-            obs_list.append(np.concatenate([mask, info_state]))
+            # Store just the info_state — same dim as the JAX env observation
+            # tensor. For naive_mdp the JAX env includes [mask, one_hot] but
+            # the OpenSpiel observation_tensor IS the one_hot (9-dim), so
+            # we need to check if the JAX env has a different obs format.
+            # For consistency: always store info_state only. The BC add_batch
+            # handles any needed format conversion.
+            obs_list.append(info_state)
 
             # Actions can be [action] (turn-based) or [a0, a1, ...] (simultaneous)
             act = acts[t]

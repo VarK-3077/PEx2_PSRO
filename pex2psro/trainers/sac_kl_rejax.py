@@ -29,17 +29,15 @@ class SACKL(SAC):
     """
     beta: float = struct.field(pytree_node=False, default=0.0)
     fixed_alpha: float = struct.field(pytree_node=False, default=0.03)
-    ex_params: Any = None  # Flax params for exploration policy (frozen)
+    ex_params: Any = None
 
     def update_actor(self, ts, mb):
         """Override SAC's actor update to add KL regularization."""
         rng, action_rng = jax.random.split(ts.rng)
         ts = ts.replace(rng=rng)
-        # Use fixed alpha instead of auto-tuned
         alpha = jnp.float32(self.fixed_alpha)
 
         def actor_loss_fn(params):
-            # Standard SAC discrete actor loss
             dist = self.actor.apply(params, mb.obs, method="_action_dist")
             logprob = jnp.log(dist.probs + 1e-8)
             qs = self.vmap_critic(ts.critic_ts.params, mb.obs)
@@ -116,9 +114,12 @@ def train_sac_kl_rejax(
 
     fixed_alpha = config.get("alpha", 0.03)
     # num_epochs = gradient updates per collection step.
-    # With num_envs=N, each step collects N transitions.
-    # To get ~1 update per 5 env steps: num_epochs = ceil(N/5)
-    update_every = config.get("update_every", 5)
+    # Each rejax iteration collects num_envs transitions, then does
+    # num_epochs gradient updates (sampling from replay buffer each time).
+    # Paper: 1 update per env step → num_epochs = num_envs (64 updates
+    # per batch of 64 transitions, but each update samples a fresh batch
+    # from the replay buffer, so no overfitting).
+    update_every = config.get("update_every", 1)
     num_epochs = max(1, num_envs // update_every)
 
     # How many eval episodes to collect for welfare buffer
@@ -200,11 +201,22 @@ def train_sac_kl_rejax(
     all_obs_np = np.array(all_obs)
     all_acts_np = np.array(all_acts)
 
+    # Determine the info_state size (obs without any mask prefix).
+    # The game table adapter stores raw info_state, so SAC eval obs
+    # must match. If JAX obs has a mask prefix, strip it.
+    game_obs_dim = all_obs_np.shape[-1]  # JAX env obs dim
+    # info_state_size is passed via config or inferred from BC network
+    info_state_size = config.get("state_representation_size", game_obs_dim)
+
     trajectories = []
     returns = []
     for i in range(len(r0s_np)):
+        obs_i = all_obs_np[i]
+        # Strip mask prefix if JAX obs is larger than info_state
+        if game_obs_dim > info_state_size:
+            obs_i = obs_i[:, -info_state_size:]  # take last info_state_size dims
         trajectories.append({
-            "obs": all_obs_np[i],
+            "obs": obs_i,
             "actions": all_acts_np[i].astype(np.int64),
         })
         returns.append(np.array([r0s_np[i], r1s_np[i]]))
