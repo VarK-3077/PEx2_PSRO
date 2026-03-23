@@ -1,0 +1,28 @@
+# PEx2PSRO dependencies
+# Install with: pip install -r requirements.txt
+
+# JAX ecosystem (GPU version — adjust for CPU-only)
+jax[cuda12]
+jaxlib
+flax
+optax
+chex
+distrax
+
+# RL training
+rejax
+gymnax
+
+# PyTorch (for BC network only)
+torch
+
+# OpenSpiel: pyspiel C++ module must be installed separately
+# (pip install open_spiel, or build from source)
+# Python algorithm files are included in open_spiel/ directory
+
+# C++ sim_module build
+pybind11
+
+# Utilities
+numpy
+PyYAML
