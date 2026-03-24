@@ -176,7 +176,7 @@ class RLOracleCooperative(rl_oracle.RLOracle):
                 opponent_net = DiscretePolicy(
                     action_dim=num_actions,
                     hidden_layer_sizes=hidden_sizes,
-                    activation=jax.nn.relu)
+                    activation=jax.nn.elu)
 
                 # Stack opponent params from all frozen policies
                 opp_stack, meta = self._stack_opponent_params(

@@ -201,8 +201,28 @@ class SingleAgentWrapper(Environment[SAWrapperState, SAWrapperParams]):
             return jnp.logical_and(not_terminal, not_our_turn)
 
         init_carry = (game_state, key, jnp.float32(0.0))
-        game_state, _, _ = jax.lax.while_loop(
+        game_state, key, _ = jax.lax.while_loop(
             opponent_cond, opponent_body, init_carry)
+
+        # HACK: For one-shot simultaneous games (e.g. matrix games),
+        # the opponent loop above is a no-op because curr_player == tp.
+        # Sample opponent action from meta-strategy network and inject
+        # it into the game state's opp_action field (if it exists).
+        if hasattr(self.game_env, '_p0'):  # MatrixGameEnv marker
+            key, k1, k2 = jax.random.split(key, 3)
+            game_obs = self.game_env.get_obs(game_state, params.game_params)
+            legal_mask = self.game_env.legal_action_mask(game_state)
+            obs_full = jnp.concatenate([legal_mask, game_obs])
+            idx = jax.random.categorical(
+                k1, jnp.log(params.meta_probs + 1e-8))
+            sel_params = jax.tree.map(
+                lambda p: p[idx], params.opponent_params_stack)
+            dist = self.opponent_network.apply(
+                sel_params, obs_full[None], method="_action_dist")
+            logits = jnp.log(dist.probs[0] + 1e-8)
+            masked_logits = jnp.where(legal_mask > 0, logits, -1e9)
+            opp_action = jax.random.categorical(k2, masked_logits)
+            game_state = game_state.replace(opp_action=opp_action)
 
         obs = self._make_masked_obs(game_state, params)
 

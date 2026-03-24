@@ -40,17 +40,24 @@ ILLEGAL_ACTION_LOGITS_PENALTY = -1e9
 
 
 class MLP(nn.Module):
-    """Simple feedforward network matching OpenSpiel's simple_nets.MLP."""
+    """Feedforward network with Lecun normal init and ELU activation."""
 
     def __init__(self, input_size, hidden_sizes, output_size):
         super().__init__()
         layers = []
         prev_size = input_size
         for h in hidden_sizes:
-            layers.append(nn.Linear(prev_size, h))
-            layers.append(nn.ReLU())
+            linear = nn.Linear(prev_size, h)
+            # Lecun normal: std = 1/sqrt(fan_in), zero bias
+            nn.init.normal_(linear.weight, std=(1.0 / prev_size) ** 0.5)
+            nn.init.zeros_(linear.bias)
+            layers.append(linear)
+            layers.append(nn.ELU())
             prev_size = h
-        layers.append(nn.Linear(prev_size, output_size))
+        output = nn.Linear(prev_size, output_size)
+        nn.init.normal_(output.weight, std=(1.0 / prev_size) ** 0.5)
+        nn.init.zeros_(output.bias)
+        layers.append(output)
         self.net = nn.Sequential(*layers)
 
     def forward(self, x):

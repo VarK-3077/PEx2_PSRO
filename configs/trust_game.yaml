@@ -1,0 +1,74 @@
+# Trust Game — asymmetric sequential investment game
+#
+# Player 0 (Investor): invests from endowment (tripled for trustee)
+# Player 1 (Trustee): chooses return fraction
+# Nash: invest 0 → welfare=10. Cooperative: invest max → welfare=26.
+# P0 range [0,26], P1 range [0,24] → different scales, tests normalization.
+#
+# Key test: joint buffer + percentile normalization should beat
+# separate buffers and pure PSRO.
+
+game:
+  name: trust_game
+  params: {}
+  n_players: 2
+  symmetric: false
+  obs_type: observation           # 5-dim one-hot of investment choice
+
+sac:
+  hidden_sizes: [64, 64]
+  actor_lr: 3.0e-4
+  critic_lr: 3.0e-4
+  lr: 3.0e-4
+  gamma: 0.99
+  tau: 0.005
+  alpha: 0.1
+  batch_size: 64
+  buffer_size: 10000
+  total_steps: 20000
+  warmup_steps: 1000
+  update_every: 1
+  num_envs: 64
+  num_eval_trajs: 500
+  log_interval: 5000
+
+consensus:
+  enabled: true
+  bc_lr: 3.0e-4
+  bc_epochs: 50
+  bc_batch_size: 128
+  bc_min_entropy: 0.1            # 5 actions → max entropy ~1.6
+  hidden_size: 64
+  n_hidden: 2
+  policy_constraint: 0.05       # Moderate β
+  policy_constraint_steps: 20 
+  exploration_type: Ex2PSRO
+  clear_trajectories: false
+
+psro:
+  iterations: 20
+  sims_per_entry: 500            # Fast game, more sims for accuracy
+  training_steps: 20000
+  meta_strategy: prd_collab
+  number_policies_selected: 1
+  prd_iterations: 50000
+  prd_gamma: 0.001
+
+rrd:
+  lambda_init: 0.5
+  lambda_final: 0.0
+  explore_init: 0.0
+  explore_final: 0.0
+  anneal_steps: 15
+
+buffer:
+  welfare_top_n: 5000
+  max_buffer_size: 100000
+  bc_top_n: 2500
+  criterion: ex2psro
+  normalize_method: percentile    # Different payoff scales → normalize
+  welfare_weighted_bc: true 
+  joint_buffer: true              # Our approach (vs false for author baseline)
+
+seed: 1
+save_path: ./results/trust_game

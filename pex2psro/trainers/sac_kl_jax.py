@@ -387,17 +387,17 @@ def train_sac_kl(
     actor = DiscretePolicy(
         action_dim=action_dim,
         hidden_layer_sizes=hidden_sizes,
-        activation=jax.nn.relu,
+        activation=jax.nn.elu,
     )
     critic = DiscreteQNetwork(
         action_dim=action_dim,
         hidden_layer_sizes=hidden_sizes,
-        activation=jax.nn.relu,
+        activation=jax.nn.elu,
     )
     exploration_actor = DiscretePolicy(
         action_dim=action_dim,
         hidden_layer_sizes=hidden_sizes,
-        activation=jax.nn.relu,
+        activation=jax.nn.elu,
     )
 
     # Init params
@@ -628,15 +628,15 @@ def train_sac_kl_vectorized(
     actor = DiscretePolicy(
         action_dim=action_dim,
         hidden_layer_sizes=hidden_sizes,
-        activation=jax.nn.relu)
+        activation=jax.nn.elu)
     critic = DiscreteQNetwork(
         action_dim=action_dim,
         hidden_layer_sizes=hidden_sizes,
-        activation=jax.nn.relu)
+        activation=jax.nn.elu)
     exploration_actor = DiscretePolicy(
         action_dim=action_dim,
         hidden_layer_sizes=hidden_sizes,
-        activation=jax.nn.relu)
+        activation=jax.nn.elu)
 
     rng = jax.random.PRNGKey(seed)
     rng, rng_a, rng_c, rng_ex = jax.random.split(rng, 4)

@@ -48,11 +48,16 @@ def run(cfg: PEx2Config):
         import open_spiel.python.games.bargaining_generalized
     except ImportError:
         pass
+    try:
+        import open_spiel.python.games.trust_game
+    except ImportError:
+        pass
 
     # Register JAX-native envs for vectorized training
     from functools import partial
     from pex2psro.envs.naive_mdp_jax import NaiveMDPEnv
     from pex2psro.envs.bargaining_jax import BargainingEnv
+    from pex2psro.envs.matrix_game_jax import MatrixGameEnv
     use_info = cfg.game.obs_type == "information_state"
     rl_oracle_cooperative.RLOracleCooperative.register_jax_env(
         "naive_mdp", NaiveMDPEnv)
@@ -60,6 +65,15 @@ def run(cfg: PEx2Config):
         "bargaining_generalized", partial(BargainingEnv, use_info_state=use_info))
     rl_oracle_cooperative.RLOracleCooperative.register_jax_env(
         "bargaining", partial(BargainingEnv, use_info_state=use_info))
+    # Matrix games (one-shot simultaneous): register all supported variants
+    for mg_name in ["matrix_pd", "matrix_sh", "matrix_cd", "matrix_bos",
+                     "matrix_coordination", "matrix_shapleys_game"]:
+        rl_oracle_cooperative.RLOracleCooperative.register_jax_env(
+            mg_name, partial(MatrixGameEnv, game_name=mg_name))
+    # Trust game (asymmetric sequential)
+    from pex2psro.envs.trust_game_jax import TrustGameEnv
+    rl_oracle_cooperative.RLOracleCooperative.register_jax_env(
+        "trust_game", TrustGameEnv)
 
     # Load game natively via pyspiel
     game = pyspiel.load_game(cfg.game.name, cfg.game.params)
