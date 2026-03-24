@@ -8,6 +8,7 @@ flax
 optax
 chex
 distrax
+cvxopt
 
 # RL training
 rejax

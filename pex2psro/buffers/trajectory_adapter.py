@@ -52,8 +52,7 @@ def openspiel_to_buffer_format(trajectories, actions, returns, num_players,
                     if legal_for_player:
                         mask[legal_for_player] = 1.0
                 else:
-                    # No legal_actions in timestep — set all-ones mask
-                    mask = np.ones(num_actions, dtype=np.float32)
+                    mask = np.zeros(num_actions, dtype=np.float32)
                 obs_list.append(np.concatenate([mask, info_state]))
             else:
                 obs_list.append(info_state)

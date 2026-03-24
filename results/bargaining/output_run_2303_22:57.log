@@ -1,0 +1,1132 @@
+============================================================
+PSRO Iteration 27
+Time elapsed: 1170.1s
+============================================================
+Approximating Best Response
+PSRO policy 28: β=0.0000
+
+Step 1: Training BC exploration policy on welfare buffer (100000 trajectories, top-100000 for BC)...
+  Training Player 0's BC policy on 111191 transitions
+Average loss for epoch 0: 1.311478511412751
+Exiting training after 1 epochs with loss of 0.32759267520510926
+BC training done in 1.3s.
+
+Training via vectorized SAC+KL (100000 steps)...
+  rejax SAC+KL: 64 envs, 100000 steps, β=0.0000
+  rejax SAC+KL done in 23.7s, final eval return: 7.21
+  Extracted 68859 training episodes for welfare buffer
+  Loaded JAX-trained weights into policy.
+  Added 68859 SAC trajectories to welfare buffer (size=100000)
+SAC training took 24.2s.
+Updating Empirical Game
+
+Estimating current strategies:  (28, 0)
+Current player 0 and current strategies (28, 0) took 0.29 seconds to finish estimate with resulting utilities: [6.05529432 2.52540556]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (28, 1)
+Current player 0 and current strategies (28, 1) took 0.34 seconds to finish estimate with resulting utilities: [5.78440778 4.90838021]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (28, 2)
+Current player 0 and current strategies (28, 2) took 0.38 seconds to finish estimate with resulting utilities: [5.63578097 3.50589305]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (28, 3)
+Current player 0 and current strategies (28, 3) took 0.28 seconds to finish estimate with resulting utilities: [6.84077237 4.39193773]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (28, 4)
+Current player 0 and current strategies (28, 4) took 0.3 seconds to finish estimate with resulting utilities: [6.61122022 4.47616501]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (28, 5)
+Current player 0 and current strategies (28, 5) took 0.28 seconds to finish estimate with resulting utilities: [6.27465557 5.20306659]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (28, 6)
+Current player 0 and current strategies (28, 6) took 0.27 seconds to finish estimate with resulting utilities: [5.88827852 4.98853865]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (28, 7)
+Current player 0 and current strategies (28, 7) took 0.29 seconds to finish estimate with resulting utilities: [6.10614973 4.9378591 ]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (28, 8)
+Current player 0 and current strategies (28, 8) took 0.27 seconds to finish estimate with resulting utilities: [6.77285894 5.43133364]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (28, 9)
+Current player 0 and current strategies (28, 9) took 0.29 seconds to finish estimate with resulting utilities: [5.52583782 4.80940051]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (28, 10)
+Current player 0 and current strategies (28, 10) took 0.28 seconds to finish estimate with resulting utilities: [6.02030157 4.82654524]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (28, 11)
+Current player 0 and current strategies (28, 11) took 0.26 seconds to finish estimate with resulting utilities: [6.53705282 5.15386566]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (28, 12)
+Current player 0 and current strategies (28, 12) took 0.29 seconds to finish estimate with resulting utilities: [6.27404241 5.20201178]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (28, 13)
+Current player 0 and current strategies (28, 13) took 0.25 seconds to finish estimate with resulting utilities: [6.51260342 4.94027059]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (28, 14)
+Current player 0 and current strategies (28, 14) took 0.27 seconds to finish estimate with resulting utilities: [6.64862047 4.9278934 ]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (28, 15)
+Current player 0 and current strategies (28, 15) took 1.14 seconds to finish estimate with resulting utilities: [6.52134846 5.35425089]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (28, 16)
+Current player 0 and current strategies (28, 16) took 0.3 seconds to finish estimate with resulting utilities: [5.53169803 4.47515808]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (28, 17)
+Current player 0 and current strategies (28, 17) took 0.25 seconds to finish estimate with resulting utilities: [6.77122236 4.92596268]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (28, 18)
+Current player 0 and current strategies (28, 18) took 0.26 seconds to finish estimate with resulting utilities: [6.26564575 4.60704408]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (28, 19)
+Current player 0 and current strategies (28, 19) took 0.28 seconds to finish estimate with resulting utilities: [5.76600554 4.07468364]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (28, 20)
+Current player 0 and current strategies (28, 20) took 0.25 seconds to finish estimate with resulting utilities: [6.3356528  4.64580237]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (28, 21)
+Current player 0 and current strategies (28, 21) took 0.27 seconds to finish estimate with resulting utilities: [6.47622096 4.80053995]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (28, 22)
+Current player 0 and current strategies (28, 22) took 0.27 seconds to finish estimate with resulting utilities: [6.1974216  4.78921028]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (28, 23)
+Current player 0 and current strategies (28, 23) took 0.24 seconds to finish estimate with resulting utilities: [6.22424427 4.931989  ]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (28, 24)
+Current player 0 and current strategies (28, 24) took 0.28 seconds to finish estimate with resulting utilities: [6.13319686 4.71814135]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (28, 25)
+Current player 0 and current strategies (28, 25) took 0.27 seconds to finish estimate with resulting utilities: [6.14977169 4.77910931]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (28, 26)
+Current player 0 and current strategies (28, 26) took 0.28 seconds to finish estimate with resulting utilities: [6.59454264 4.57722326]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (28, 27)
+Current player 0 and current strategies (28, 27) took 0.28 seconds to finish estimate with resulting utilities: [6.23726835 4.7469952 ]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (28, 28)
+Current player 0 and current strategies (28, 28) took 0.26 seconds to finish estimate with resulting utilities: [6.27907756 5.32088006]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (0, 28)
+Current player 1 and current strategies (0, 28) took 0.22 seconds to finish estimate with resulting utilities: [3.01494811 7.31486083]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (1, 28)
+Current player 1 and current strategies (1, 28) took 0.29 seconds to finish estimate with resulting utilities: [5.24779273 5.51377547]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (2, 28)
+Current player 1 and current strategies (2, 28) took 0.32 seconds to finish estimate with resulting utilities: [6.18948642 4.1727173 ]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (3, 28)
+Current player 1 and current strategies (3, 28) took 0.27 seconds to finish estimate with resulting utilities: [5.51569376 5.47853702]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (4, 28)
+Current player 1 and current strategies (4, 28) took 0.27 seconds to finish estimate with resulting utilities: [6.60304652 4.79038332]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (5, 28)
+Current player 1 and current strategies (5, 28) took 0.29 seconds to finish estimate with resulting utilities: [6.57802222 4.60076592]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (6, 28)
+Current player 1 and current strategies (6, 28) took 0.25 seconds to finish estimate with resulting utilities: [6.41399346 5.05753522]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (7, 28)
+Current player 1 and current strategies (7, 28) took 0.29 seconds to finish estimate with resulting utilities: [6.85074432 5.02221162]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (8, 28)
+Current player 1 and current strategies (8, 28) took 0.25 seconds to finish estimate with resulting utilities: [6.2961572  5.48404949]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (9, 28)
+Current player 1 and current strategies (9, 28) took 0.27 seconds to finish estimate with resulting utilities: [6.71219809 4.59262462]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (10, 28)
+Current player 1 and current strategies (10, 28) took 0.27 seconds to finish estimate with resulting utilities: [6.20505879 4.80477856]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (11, 28)
+Current player 1 and current strategies (11, 28) took 0.27 seconds to finish estimate with resulting utilities: [6.44263745 4.92477684]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (12, 28)
+Current player 1 and current strategies (12, 28) took 0.29 seconds to finish estimate with resulting utilities: [6.64520373 4.29807818]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (13, 28)
+Current player 1 and current strategies (13, 28) took 0.27 seconds to finish estimate with resulting utilities: [5.64792192 5.00839928]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (14, 28)
+Current player 1 and current strategies (14, 28) took 0.27 seconds to finish estimate with resulting utilities: [6.04462211 4.40908523]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (15, 28)
+Current player 1 and current strategies (15, 28) took 0.29 seconds to finish estimate with resulting utilities: [6.24991656 4.79326999]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (16, 28)
+Current player 1 and current strategies (16, 28) took 0.31 seconds to finish estimate with resulting utilities: [6.22334039 4.20953205]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (17, 28)
+Current player 1 and current strategies (17, 28) took 0.28 seconds to finish estimate with resulting utilities: [6.68375836 4.81703423]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (18, 28)
+Current player 1 and current strategies (18, 28) took 0.28 seconds to finish estimate with resulting utilities: [6.58546766 4.92143393]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (19, 28)
+Current player 1 and current strategies (19, 28) took 0.31 seconds to finish estimate with resulting utilities: [6.08504567 4.54126599]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (20, 28)
+Current player 1 and current strategies (20, 28) took 0.29 seconds to finish estimate with resulting utilities: [6.27811892 4.13760225]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (21, 28)
+Current player 1 and current strategies (21, 28) took 0.31 seconds to finish estimate with resulting utilities: [6.24097012 4.69021437]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (22, 28)
+Current player 1 and current strategies (22, 28) took 0.32 seconds to finish estimate with resulting utilities: [6.11651394 4.50575491]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (23, 28)
+Current player 1 and current strategies (23, 28) took 0.28 seconds to finish estimate with resulting utilities: [5.85963024 4.26361525]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (24, 28)
+Current player 1 and current strategies (24, 28) took 0.3 seconds to finish estimate with resulting utilities: [6.57841977 4.50910241]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (25, 28)
+Current player 1 and current strategies (25, 28) took 0.28 seconds to finish estimate with resulting utilities: [6.60238461 4.49744602]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (26, 28)
+Current player 1 and current strategies (26, 28) took 0.31 seconds to finish estimate with resulting utilities: [6.57640758 4.09904819]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (27, 28)
+Current player 1 and current strategies (27, 28) took 0.28 seconds to finish estimate with resulting utilities: [6.47936576 4.36414696]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (28, 28)
+Current player 1 and current strategies (28, 28) took 0.28 seconds to finish estimate with resulting utilities: [6.22648304 4.86731977]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+Computing meta_strategies
+
+ Metagame display:
+Player 0 Payoff matrix:
+
+           0              1              2              3              4              5              6              7              8              9             10             11             12             13             14             15             16             17             18             19             20             21             22             23             24             25             26             27             28
+    0     1.74           2.86           2.02           2.90           3.33           3.00           2.98           2.66           3.11           3.16           2.86           3.27           3.30           3.28           3.26           2.91           3.07           2.88           3.04           3.15           3.50           3.17           3.17           3.32           3.53           3.21           2.92           3.13           3.01
+    1     7.24           5.53           4.04           5.54           5.21           5.15           5.27           5.45           5.43           5.27           5.13           5.55           5.56           5.39           5.72           5.04           5.47           5.70           5.59           5.12           5.45           5.62           5.28           5.05           5.65           5.76           5.50           5.48           5.25
+    2     6.05           6.04           3.24           6.30           5.76           5.11           5.88           4.67           6.50           5.04           5.57           5.97           5.95           6.17           6.16           6.35           4.54           5.70           5.63           4.41           6.17           5.80           5.93           6.27           5.47           5.89           6.40           6.35           6.19
+    3     7.08           6.01           3.55           5.51           5.75           5.87           5.76           5.02           5.22           5.26           5.44           5.86           5.23           6.10           5.07           5.81           5.15           5.38           5.84           4.99           5.06           5.17           5.24           5.60           5.09           5.38           5.71           5.40           5.52
+    4     6.92           6.33           3.75           5.92           5.18           5.78           5.85           5.94           6.80           5.46           5.83           6.49           5.59           6.31           6.33           6.06           5.69           5.97           5.72           5.70           6.07           6.29           5.55           6.35           6.21           6.64           6.49           6.00           6.60
+    5     7.11           5.81           4.43           5.37           4.77           5.78           5.69           5.44           6.57           5.73           6.02           6.66           6.10           6.89           6.68           6.71           5.31           6.64           6.94           5.60           6.57           6.50           6.11           6.44           6.58           6.60           6.37           6.48           6.58
+    6     7.04           6.07           4.42           5.12           4.49           4.53           5.75           6.22           6.62           6.28           5.98           6.43           6.37           6.45           6.29           6.28           5.83           6.55           6.42           6.07           6.45           6.67           6.29           6.58           6.52           6.63           6.56           6.63           6.41
+    7     7.04           5.97           3.81           5.21           4.50           4.32           5.12           5.56           6.35           5.50           6.40           6.60           6.45           6.51           6.35           6.47           5.30           6.44           6.48           5.87           6.48           6.38           6.45           6.23           6.42           7.16           6.38           6.72           6.85
+    8     7.28           5.92           4.02           5.71           5.33           5.13           5.46           5.04           6.19           5.37           6.39           6.50           6.47           6.45           6.26           6.38           5.60           6.24           6.56           5.51           6.25           6.66           6.22           6.41           6.31           6.53           6.14           6.33           6.30
+    9     6.77           6.10           3.43           5.25           4.65           4.60           5.00           4.59           5.60           4.73           6.42           6.44           6.47           6.58           6.76           6.55           6.14           6.51           6.52           5.36           6.49           6.51           6.11           6.43           6.55           6.43           6.96           6.65           6.71
+   10     7.04           5.66           4.17           5.73           4.78           4.49           5.18           4.77           5.79           4.41           5.19           6.47           6.19           6.42           6.64           6.61           5.58           6.15           6.55           6.03           6.29           6.43           5.86           6.60           6.31           6.08           6.31           6.42           6.21
+   11     7.12           5.96           4.05           5.50           4.99           4.69           5.04           4.78           5.23           4.08           4.55           5.83           6.14           6.40           6.27           6.16           5.52           6.12           6.42           6.08           6.24           6.30           5.81           5.90           6.39           6.51           6.28           6.18           6.44
+   12     7.08           6.44           4.20           5.57           4.76           5.06           5.16           5.29           6.03           4.53           5.04           5.17           5.75           6.59           6.84           6.69           5.33           6.23           6.56           5.65           6.44           5.99           5.71           6.66           6.31           6.57           6.48           6.20           6.65
+   13     6.86           6.08           4.24           5.66           4.64           4.56           4.85           5.19           5.24           4.79           4.54           4.59           4.16           5.47           6.44           6.22           5.19           6.27           6.22           5.61           6.44           6.30           5.84           6.20           5.75           6.36           6.34           5.90           5.65
+   14     6.88           5.64           3.81           5.58           4.73           4.43           5.27           5.57           5.66           4.25           4.52           4.74           4.22           5.24           5.11           6.17           4.66           6.31           6.39           5.53           6.04           5.83           5.32           6.18           5.51           6.38           6.77           5.82           6.04
+   15     7.08           6.30           4.58           5.46           4.93           4.94           5.54           5.27           5.61           4.81           4.78           5.42           4.72           5.27           4.59           5.47           5.71           6.27           6.76           5.55           6.54           6.57           5.85           6.75           6.68           6.46           6.22           6.51           6.25
+   16     7.13           5.98           3.33           5.17           4.98           4.14           5.15           4.21           5.00           4.59           4.47           4.88           4.04           4.81           3.72           4.57           4.98           6.39           6.41           5.54           6.47           6.43           5.46           6.33           6.40           6.25           6.77           6.40           6.22
+   17     7.48           5.75           4.11           5.64           4.88           4.67           4.93           4.91           5.18           4.05           4.44           4.97           4.02           5.01           4.46           4.60           4.17           5.56           6.45           5.73           6.45           6.54           5.93           6.58           6.55           6.63           6.50           6.28           6.68
+   18     7.06           5.73           4.08           5.78           4.75           4.75           5.36           5.17           5.60           4.58           4.55           5.00           4.72           5.29           4.61           5.39           4.67           5.00           5.79           5.40           6.42           6.44           5.72           6.29           6.46           6.41           6.24           6.25           6.59
+   19     6.68           5.57           3.15           5.30           4.43           4.12           4.32           4.10           5.00           3.41           4.10           4.91           3.40           4.57           3.79           4.17           3.58           3.89           4.41           3.71           5.77           5.49           4.82           5.81           5.12           6.25           6.02           5.38           6.09
+   20     7.11           5.56           3.69           5.31           4.85           4.68           4.66           4.78           5.45           4.30           4.48           5.04           4.03           4.73           3.89           4.56           3.77           4.45           4.90           4.48           4.80           6.46           6.19           6.65           5.83           6.44           6.33           6.00           6.28
+   21     7.29           5.77           4.00           5.61           4.90           5.07           4.99           5.16           5.45           4.53           4.64           4.94           4.46           5.05           4.28           4.52           4.41           4.89           4.93           4.28           4.16           5.44           6.07           6.71           5.87           6.65           6.17           6.48           6.24
+   22     6.90           5.64           3.98           5.71           4.76           4.52           4.87           4.69           5.26           4.29           4.61           4.44           3.78           4.75           3.85           4.47           4.09           4.04           4.48           4.01           3.96           4.29           4.53           5.78           5.50           6.11           5.78           5.58           6.12
+   23     7.09           5.27           4.31           5.81           4.61           4.29           4.94           4.87           5.57           4.58           4.91           4.99           4.08           4.74           4.07           4.92           3.94           4.95           5.23           3.96           4.28           4.85           4.14           5.54           6.07           6.83           6.50           6.32           5.86
+   24     7.23           5.63           4.00           5.61           4.72           4.81           5.41           4.76           5.35           4.54           4.66           4.97           4.34           4.58           3.44           4.85           4.56           4.67           4.57           3.80           3.84           4.04           3.99           4.55           5.53           6.70           6.45           6.46           6.58
+   25     7.08           5.66           4.20           5.57           4.85           4.75           5.09           5.02           5.44           4.33           4.51           5.37           4.47           4.96           4.55           4.46           4.55           4.45           4.85           4.21           4.05           4.73           4.62           5.19           4.76           5.62           6.21           5.89           6.60
+   26     7.23           5.96           4.07           5.90           4.53           4.45           4.61           4.71           5.65           4.49           4.62           5.10           4.37           4.83           4.53           4.72           4.23           4.72           5.00           4.42           4.49           4.56           4.16           4.73           5.13           5.12           5.58           5.92           6.58
+   27     7.14           5.74           4.59           5.62           4.83           4.89           4.97           4.89           5.11           4.22           4.63           5.27           4.74           4.49           4.12           5.24           4.51           4.96           4.95           4.45           4.07           4.64           4.18           4.34           5.25           4.93           4.25           5.29           6.48
+   28     7.31           5.51           4.17           5.48           4.79           4.60           5.06           5.02           5.48           4.59           4.80           4.92           4.30           5.01           4.41           4.79           4.21           4.82           4.92           4.54           4.14           4.69           4.51           4.26           4.51           4.50           4.10           4.36           5.55
+
+
+
+Player 1 Payoff matrix:
+
+           0              1              2              3              4              5              6              7              8              9             10             11             12             13             14             15             16             17             18             19             20             21             22             23             24             25             26             27             28
+    0     1.74           7.24           6.05           7.08           6.92           7.11           7.04           7.04           7.28           6.77           7.04           7.12           7.08           6.86           6.88           7.08           7.13           7.48           7.06           6.68           7.11           7.29           6.90           7.09           7.23           7.08           7.23           7.14           7.31
+    1     2.86           5.53           6.04           6.01           6.33           5.81           6.07           5.97           5.92           6.10           5.66           5.96           6.44           6.08           5.64           6.30           5.98           5.75           5.73           5.57           5.56           5.77           5.64           5.27           5.63           5.66           5.96           5.74           5.51
+    2     2.02           4.04           3.24           3.55           3.75           4.43           4.42           3.81           4.02           3.43           4.17           4.05           4.20           4.24           3.81           4.58           3.33           4.11           4.08           3.15           3.69           4.00           3.98           4.31           4.00           4.20           4.07           4.59           4.17
+    3     2.90           5.54           6.30           5.51           5.92           5.37           5.12           5.21           5.71           5.25           5.73           5.50           5.57           5.66           5.58           5.46           5.17           5.64           5.78           5.30           5.31           5.61           5.71           5.81           5.61           5.57           5.90           5.62           5.48
+    4     3.33           5.21           5.76           5.75           5.18           4.77           4.49           4.50           5.33           4.65           4.78           4.99           4.76           4.64           4.73           4.93           4.98           4.88           4.75           4.43           4.85           4.90           4.76           4.61           4.72           4.85           4.53           4.83           4.79
+    5     3.00           5.15           5.11           5.87           5.78           5.78           4.53           4.32           5.13           4.60           4.49           4.69           5.06           4.56           4.43           4.94           4.14           4.67           4.75           4.12           4.68           5.07           4.52           4.29           4.81           4.75           4.45           4.89           4.60
+    6     2.98           5.27           5.88           5.76           5.85           5.69           5.75           5.12           5.46           5.00           5.18           5.04           5.16           4.85           5.27           5.54           5.15           4.93           5.36           4.32           4.66           4.99           4.87           4.94           5.41           5.09           4.61           4.97           5.06
+    7     2.66           5.45           4.67           5.02           5.94           5.44           6.22           5.56           5.04           4.59           4.77           4.78           5.29           5.19           5.57           5.27           4.21           4.91           5.17           4.10           4.78           5.16           4.69           4.87           4.76           5.02           4.71           4.89           5.02
+    8     3.11           5.43           6.50           5.22           6.80           6.57           6.62           6.35           6.19           5.60           5.79           5.23           6.03           5.24           5.66           5.61           5.00           5.18           5.60           5.00           5.45           5.45           5.26           5.57           5.35           5.44           5.65           5.11           5.48
+    9     3.16           5.27           5.04           5.26           5.46           5.73           6.28           5.50           5.37           4.73           4.41           4.08           4.53           4.79           4.25           4.81           4.59           4.05           4.58           3.41           4.30           4.53           4.29           4.58           4.54           4.33           4.49           4.22           4.59
+   10     2.86           5.13           5.57           5.44           5.83           6.02           5.98           6.40           6.39           6.42           5.19           4.55           5.04           4.54           4.52           4.78           4.47           4.44           4.55           4.10           4.48           4.64           4.61           4.91           4.66           4.51           4.62           4.63           4.80
+   11     3.27           5.55           5.97           5.86           6.49           6.66           6.43           6.60           6.50           6.44           6.47           5.83           5.17           4.59           4.74           5.42           4.88           4.97           5.00           4.91           5.04           4.94           4.44           4.99           4.97           5.37           5.10           5.27           4.92
+   12     3.30           5.56           5.95           5.23           5.59           6.10           6.37           6.45           6.47           6.47           6.19           6.14           5.75           4.16           4.22           4.72           4.04           4.02           4.72           3.40           4.03           4.46           3.78           4.08           4.34           4.47           4.37           4.74           4.30
+   13     3.28           5.39           6.17           6.10           6.31           6.89           6.45           6.51           6.45           6.58           6.42           6.40           6.59           5.47           5.24           5.27           4.81           5.01           5.29           4.57           4.73           5.05           4.75           4.74           4.58           4.96           4.83           4.49           5.01
+   14     3.26           5.72           6.16           5.07           6.33           6.68           6.29           6.35           6.26           6.76           6.64           6.27           6.84           6.44           5.11           4.59           3.72           4.46           4.61           3.79           3.89           4.28           3.85           4.07           3.44           4.55           4.53           4.12           4.41
+   15     2.91           5.04           6.35           5.81           6.06           6.71           6.28           6.47           6.38           6.55           6.61           6.16           6.69           6.22           6.17           5.47           4.57           4.60           5.39           4.17           4.56           4.52           4.47           4.92           4.85           4.46           4.72           5.24           4.79
+   16     3.07           5.47           4.54           5.15           5.69           5.31           5.83           5.30           5.60           6.14           5.58           5.52           5.33           5.19           4.66           5.71           4.98           4.17           4.67           3.58           3.77           4.41           4.09           3.94           4.56           4.55           4.23           4.51           4.21
+   17     2.88           5.70           5.70           5.38           5.97           6.64           6.55           6.44           6.24           6.51           6.15           6.12           6.23           6.27           6.31           6.27           6.39           5.56           5.00           3.89           4.45           4.89           4.04           4.95           4.67           4.45           4.72           4.96           4.82
+   18     3.04           5.59           5.63           5.84           5.72           6.94           6.42           6.48           6.56           6.52           6.55           6.42           6.56           6.22           6.39           6.76           6.41           6.45           5.79           4.41           4.90           4.93           4.48           5.23           4.57           4.85           5.00           4.95           4.92
+   19     3.15           5.12           4.41           4.99           5.70           5.60           6.07           5.87           5.51           5.36           6.03           6.08           5.65           5.61           5.53           5.55           5.54           5.73           5.40           3.71           4.48           4.28           4.01           3.96           3.80           4.21           4.42           4.45           4.54
+   20     3.50           5.45           6.17           5.06           6.07           6.57           6.45           6.48           6.25           6.49           6.29           6.24           6.44           6.44           6.04           6.54           6.47           6.45           6.42           5.77           4.80           4.16           3.96           4.28           3.84           4.05           4.49           4.07           4.14
+   21     3.17           5.62           5.80           5.17           6.29           6.50           6.67           6.38           6.66           6.51           6.43           6.30           5.99           6.30           5.83           6.57           6.43           6.54           6.44           5.49           6.46           5.44           4.29           4.85           4.04           4.73           4.56           4.64           4.69
+   22     3.17           5.28           5.93           5.24           5.55           6.11           6.29           6.45           6.22           6.11           5.86           5.81           5.71           5.84           5.32           5.85           5.46           5.93           5.72           4.82           6.19           6.07           4.53           4.14           3.99           4.62           4.16           4.18           4.51
+   23     3.32           5.05           6.27           5.60           6.35           6.44           6.58           6.23           6.41           6.43           6.60           5.90           6.66           6.20           6.18           6.75           6.33           6.58           6.29           5.81           6.65           6.71           5.78           5.54           4.55           5.19           4.73           4.34           4.26
+   24     3.53           5.65           5.47           5.09           6.21           6.58           6.52           6.42           6.31           6.55           6.31           6.39           6.31           5.75           5.51           6.68           6.40           6.55           6.46           5.12           5.83           5.87           5.50           6.07           5.53           4.76           5.13           5.25           4.51
+   25     3.21           5.76           5.89           5.38           6.64           6.60           6.63           7.16           6.53           6.43           6.08           6.51           6.57           6.36           6.38           6.46           6.25           6.63           6.41           6.25           6.44           6.65           6.11           6.83           6.70           5.62           5.12           4.93           4.50
+   26     2.92           5.50           6.40           5.71           6.49           6.37           6.56           6.38           6.14           6.96           6.31           6.28           6.48           6.34           6.77           6.22           6.77           6.50           6.24           6.02           6.33           6.17           5.78           6.50           6.45           6.21           5.58           4.25           4.10
+   27     3.13           5.48           6.35           5.40           6.00           6.48           6.63           6.72           6.33           6.65           6.42           6.18           6.20           5.90           5.82           6.51           6.40           6.28           6.25           5.38           6.00           6.48           5.58           6.32           6.46           5.89           5.92           5.29           4.36
+   28     3.01           5.25           6.19           5.52           6.60           6.58           6.41           6.85           6.30           6.71           6.21           6.44           6.65           5.65           6.04           6.25           6.22           6.68           6.59           6.09           6.28           6.24           6.12           5.86           6.58           6.60           6.58           6.48           5.55
+
+
+
+Social Welfare Sum Matrix:
+
+           0              1              2              3              4              5              6              7              8              9             10             11             12             13             14             15             16             17             18             19             20             21             22             23             24             25             26             27             28
+    0     3.48          10.10           8.07           9.98          10.25          10.12          10.02           9.70          10.40           9.93           9.90          10.39          10.38          10.14          10.14           9.98          10.20          10.36          10.09           9.83          10.61          10.46          10.07          10.41          10.75          10.29          10.15          10.27          10.33
+    1    10.10          11.06          10.08          11.55          11.54          10.96          11.34          11.41          11.35          11.37          10.79          11.52          12.00          11.48          11.36          11.34          11.45          11.45          11.32          10.69          11.01          11.39          10.92          10.33          11.27          11.42          11.47          11.22          10.76
+    2     8.07          10.08           6.49           9.85           9.52           9.53          10.30           8.48          10.53           8.47           9.74          10.02          10.15          10.41           9.96          10.93           7.87           9.80           9.71           7.56           9.87           9.80           9.90          10.58           9.46          10.08          10.47          10.95          10.36
+    3     9.98          11.55           9.85          11.02          11.67          11.25          10.89          10.23          10.93          10.51          11.17          11.36          10.79          11.76          10.65          11.26          10.32          11.02          11.63          10.29          10.37          10.78          10.95          11.41          10.70          10.94          11.61          11.02          10.99
+    4    10.25          11.54           9.52          11.67          10.36          10.55          10.34          10.44          12.13          10.11          10.60          11.48          10.35          10.95          11.06          11.00          10.67          10.85          10.47          10.13          10.92          11.19          10.31          10.96          10.94          11.49          11.02          10.83          11.39
+    5    10.12          10.96           9.53          11.25          10.55          11.56          10.22           9.76          11.70          10.33          10.51          11.35          11.15          11.45          11.12          11.65           9.45          11.31          11.69           9.72          11.25          11.57          10.63          10.73          11.39          11.34          10.82          11.38          11.18
+    6    10.02          11.34          10.30          10.89          10.34          10.22          11.50          11.35          12.08          11.28          11.16          11.47          11.54          11.31          11.56          11.83          10.98          11.48          11.78          10.38          11.11          11.66          11.16          11.52          11.93          11.72          11.17          11.60          11.47
+    7     9.70          11.41           8.48          10.23          10.44           9.76          11.35          11.11          11.39          10.09          11.17          11.38          11.75          11.71          11.92          11.74           9.51          11.35          11.65           9.97          11.26          11.55          11.14          11.10          11.19          12.19          11.09          11.61          11.87
+    8    10.40          11.35          10.53          10.93          12.13          11.70          12.08          11.39          12.38          10.97          12.18          11.73          12.50          11.70          11.92          11.99          10.61          11.42          12.16          10.51          11.70          12.11          11.47          11.97          11.66          11.97          11.79          11.44          11.78
+    9     9.93          11.37           8.47          10.51          10.11          10.33          11.28          10.09          10.97           9.46          10.83          10.52          11.00          11.37          11.01          11.36          10.72          10.56          11.10           8.77          10.80          11.05          10.39          11.01          11.08          10.76          11.45          10.87          11.30
+   10     9.90          10.79           9.74          11.17          10.60          10.51          11.16          11.17          12.18          10.83          10.38          11.02          11.23          10.96          11.16          11.40          10.05          10.59          11.10          10.12          10.77          11.07          10.47          11.52          10.97          10.59          10.93          11.05          11.01
+   11    10.39          11.52          10.02          11.36          11.48          11.35          11.47          11.38          11.73          10.52          11.02          11.66          11.31          10.98          11.01          11.58          10.40          11.09          11.42          10.99          11.28          11.23          10.25          10.89          11.36          11.88          11.39          11.45          11.37
+   12    10.38          12.00          10.15          10.79          10.35          11.15          11.54          11.75          12.50          11.00          11.23          11.31          11.49          10.75          11.06          11.41           9.37          10.24          11.28           9.05          10.47          10.45           9.50          10.74          10.64          11.04          10.85          10.95          10.94
+   13    10.14          11.48          10.41          11.76          10.95          11.45          11.31          11.71          11.70          11.37          10.96          10.98          10.75          10.93          11.68          11.48          10.01          11.28          11.51          10.18          11.17          11.34          10.58          10.94          10.33          11.32          11.16          10.39          10.66
+   14    10.14          11.36           9.96          10.65          11.06          11.12          11.56          11.92          11.92          11.01          11.16          11.01          11.06          11.68          10.22          10.76           8.38          10.77          11.00           9.32           9.93          10.11           9.17          10.25           8.96          10.93          11.29           9.94          10.45
+   15     9.98          11.34          10.93          11.26          11.00          11.65          11.83          11.74          11.99          11.36          11.40          11.58          11.41          11.48          10.76          10.95          10.28          10.86          12.14           9.72          11.10          11.09          10.31          11.67          11.53          10.92          10.94          11.75          11.04
+   16    10.20          11.45           7.87          10.32          10.67           9.45          10.98           9.51          10.61          10.72          10.05          10.40           9.37          10.01           8.38          10.28           9.97          10.56          11.09           9.12          10.24          10.84           9.55          10.27          10.96          10.80          11.00          10.91          10.43
+   17    10.36          11.45           9.80          11.02          10.85          11.31          11.48          11.35          11.42          10.56          10.59          11.09          10.24          11.28          10.77          10.86          10.56          11.12          11.45           9.62          10.90          11.43           9.97          11.54          11.22          11.08          11.22          11.23          11.50
+   18    10.09          11.32           9.71          11.63          10.47          11.69          11.78          11.65          12.16          11.10          11.10          11.42          11.28          11.51          11.00          12.14          11.09          11.45          11.58           9.81          11.32          11.36          10.20          11.52          11.04          11.26          11.24          11.20          11.51
+   19     9.83          10.69           7.56          10.29          10.13           9.72          10.38           9.97          10.51           8.77          10.12          10.99           9.05          10.18           9.32           9.72           9.12           9.62           9.81           7.42          10.25           9.78           8.83           9.77           8.91          10.46          10.44           9.84          10.63
+   20    10.61          11.01           9.87          10.37          10.92          11.25          11.11          11.26          11.70          10.80          10.77          11.28          10.47          11.17           9.93          11.10          10.24          10.90          11.32          10.25           9.61          10.62          10.15          10.92           9.67          10.50          10.83          10.08          10.42
+   21    10.46          11.39           9.80          10.78          11.19          11.57          11.66          11.55          12.11          11.05          11.07          11.23          10.45          11.34          10.11          11.09          10.84          11.43          11.36           9.78          10.62          10.88          10.36          11.56           9.92          11.38          10.73          11.12          10.93
+   22    10.07          10.92           9.90          10.95          10.31          10.63          11.16          11.14          11.47          10.39          10.47          10.25           9.50          10.58           9.17          10.31           9.55           9.97          10.20           8.83          10.15          10.36           9.05           9.92           9.49          10.73           9.94           9.77          10.62
+   23    10.41          10.33          10.58          11.41          10.96          10.73          11.52          11.10          11.97          11.01          11.52          10.89          10.74          10.94          10.25          11.67          10.27          11.54          11.52           9.77          10.92          11.56           9.92          11.07          10.62          12.02          11.23          10.67          10.12
+   24    10.75          11.27           9.46          10.70          10.94          11.39          11.93          11.19          11.66          11.08          10.97          11.36          10.64          10.33           8.96          11.53          10.96          11.22          11.04           8.91           9.67           9.92           9.49          10.62          11.06          11.46          11.59          11.70          11.09
+   25    10.29          11.42          10.08          10.94          11.49          11.34          11.72          12.19          11.97          10.76          10.59          11.88          11.04          11.32          10.93          10.92          10.80          11.08          11.26          10.46          10.50          11.38          10.73          12.02          11.46          11.25          11.33          10.83          11.10
+   26    10.15          11.47          10.47          11.61          11.02          10.82          11.17          11.09          11.79          11.45          10.93          11.39          10.85          11.16          11.29          10.94          11.00          11.22          11.24          10.44          10.83          10.73           9.94          11.23          11.59          11.33          11.17          10.17          10.68
+   27    10.27          11.22          10.95          11.02          10.83          11.38          11.60          11.61          11.44          10.87          11.05          11.45          10.95          10.39           9.94          11.75          10.91          11.23          11.20           9.84          10.08          11.12           9.77          10.67          11.70          10.83          10.17          10.59          10.84
+   28    10.33          10.76          10.36          10.99          11.39          11.18          11.47          11.87          11.78          11.30          11.01          11.37          10.94          10.66          10.45          11.04          10.43          11.50          11.51          10.63          10.42          10.93          10.62          10.12          11.09          11.10          10.68          10.84          11.09
+
+
+
+Meta-strategy probabilities:
+  Player 0: 0.0010 0.0010 0.3578 0.0151 0.4027 0.0238 0.0010 0.0010 0.1767 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010
+  Player 1: 0.0010 0.0010 0.3578 0.0151 0.4027 0.0238 0.0010 0.0010 0.1767 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010
+NEW LAMBDA 0.001
+
+============================================================
+PSRO Iteration 28
+Time elapsed: 1217.3s
+============================================================
+Approximating Best Response
+PSRO policy 29: β=0.0000
+
+Step 1: Training BC exploration policy on welfare buffer (100000 trajectories, top-100000 for BC)...
+  Training Player 0's BC policy on 111795 transitions
+Average loss for epoch 0: 1.2488857237316073
+Exiting training after 1 epochs with loss of 0.3353021633177296
+BC training done in 1.2s.
+
+Training via vectorized SAC+KL (100000 steps)...
+  rejax SAC+KL: 64 envs, 100000 steps, β=0.0000
+  rejax SAC+KL done in 22.8s, final eval return: 6.73
+  Extracted 67906 training episodes for welfare buffer
+  Loaded JAX-trained weights into policy.
+  Added 67906 SAC trajectories to welfare buffer (size=100000)
+SAC training took 23.3s.
+Updating Empirical Game
+
+Estimating current strategies:  (29, 0)
+Current player 0 and current strategies (29, 0) took 0.26 seconds to finish estimate with resulting utilities: [6.13489713 2.26143821]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (29, 1)
+Current player 0 and current strategies (29, 1) took 0.36 seconds to finish estimate with resulting utilities: [5.700034   5.38071603]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (29, 2)
+Current player 0 and current strategies (29, 2) took 0.38 seconds to finish estimate with resulting utilities: [4.59496581 3.67259917]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (29, 3)
+Current player 0 and current strategies (29, 3) took 0.29 seconds to finish estimate with resulting utilities: [6.32861055 4.49416871]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (29, 4)
+Current player 0 and current strategies (29, 4) took 0.29 seconds to finish estimate with resulting utilities: [6.19928207 5.12452855]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (29, 5)
+Current player 0 and current strategies (29, 5) took 0.3 seconds to finish estimate with resulting utilities: [6.27913754 4.7875997 ]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (29, 6)
+Current player 0 and current strategies (29, 6) took 0.27 seconds to finish estimate with resulting utilities: [6.34562801 4.93787959]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (29, 7)
+Current player 0 and current strategies (29, 7) took 0.28 seconds to finish estimate with resulting utilities: [5.68994505 4.89658271]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (29, 8)
+Current player 0 and current strategies (29, 8) took 0.23 seconds to finish estimate with resulting utilities: [6.70057409 5.63178921]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (29, 9)
+Current player 0 and current strategies (29, 9) took 0.28 seconds to finish estimate with resulting utilities: [5.64328785 5.10159227]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (29, 10)
+Current player 0 and current strategies (29, 10) took 0.26 seconds to finish estimate with resulting utilities: [5.97199041 4.85067824]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (29, 11)
+Current player 0 and current strategies (29, 11) took 0.22 seconds to finish estimate with resulting utilities: [6.74902594 4.89353191]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (29, 12)
+Current player 0 and current strategies (29, 12) took 0.24 seconds to finish estimate with resulting utilities: [6.26855538 5.6968959 ]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (29, 13)
+Current player 0 and current strategies (29, 13) took 0.21 seconds to finish estimate with resulting utilities: [6.9673788  4.61785272]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (29, 14)
+Current player 0 and current strategies (29, 14) took 0.25 seconds to finish estimate with resulting utilities: [6.7043731  5.29538675]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (29, 15)
+Current player 0 and current strategies (29, 15) took 0.28 seconds to finish estimate with resulting utilities: [6.35378285 5.40573042]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (29, 16)
+Current player 0 and current strategies (29, 16) took 0.31 seconds to finish estimate with resulting utilities: [5.54138734 4.73850341]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (29, 17)
+Current player 0 and current strategies (29, 17) took 0.24 seconds to finish estimate with resulting utilities: [6.8094622  4.69983916]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (29, 18)
+Current player 0 and current strategies (29, 18) took 0.24 seconds to finish estimate with resulting utilities: [6.49806926 5.13004758]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (29, 19)
+Current player 0 and current strategies (29, 19) took 0.31 seconds to finish estimate with resulting utilities: [5.31799598 3.90546862]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (29, 20)
+Current player 0 and current strategies (29, 20) took 0.3 seconds to finish estimate with resulting utilities: [6.43253101 4.12633642]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (29, 21)
+Current player 0 and current strategies (29, 21) took 0.26 seconds to finish estimate with resulting utilities: [6.59957862 5.06463689]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (29, 22)
+Current player 0 and current strategies (29, 22) took 0.3 seconds to finish estimate with resulting utilities: [5.91875439 4.59328312]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (29, 23)
+Current player 0 and current strategies (29, 23) took 0.25 seconds to finish estimate with resulting utilities: [6.40892963 4.87366777]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (29, 24)
+Current player 0 and current strategies (29, 24) took 0.28 seconds to finish estimate with resulting utilities: [6.39058936 4.87994438]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (29, 25)
+Current player 0 and current strategies (29, 25) took 0.28 seconds to finish estimate with resulting utilities: [6.44484536 4.92468013]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (29, 26)
+Current player 0 and current strategies (29, 26) took 0.28 seconds to finish estimate with resulting utilities: [6.12330615 4.87946798]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (29, 27)
+Current player 0 and current strategies (29, 27) took 0.27 seconds to finish estimate with resulting utilities: [6.45790977 4.73902215]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (29, 28)
+Current player 0 and current strategies (29, 28) took 0.26 seconds to finish estimate with resulting utilities: [6.46636713 5.06800566]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (29, 29)
+Current player 0 and current strategies (29, 29) took 0.27 seconds to finish estimate with resulting utilities: [6.7263431  4.79808379]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (0, 29)
+Current player 1 and current strategies (0, 29) took 0.22 seconds to finish estimate with resulting utilities: [3.08435874 6.80767387]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (1, 29)
+Current player 1 and current strategies (1, 29) took 0.27 seconds to finish estimate with resulting utilities: [5.17880179 5.88815607]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (2, 29)
+Current player 1 and current strategies (2, 29) took 0.31 seconds to finish estimate with resulting utilities: [6.50829857 4.56754176]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (3, 29)
+Current player 1 and current strategies (3, 29) took 0.26 seconds to finish estimate with resulting utilities: [5.50051193 5.62676564]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (4, 29)
+Current player 1 and current strategies (4, 29) took 0.26 seconds to finish estimate with resulting utilities: [7.15723996 4.91205744]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (5, 29)
+Current player 1 and current strategies (5, 29) took 0.26 seconds to finish estimate with resulting utilities: [7.07358113 4.85899956]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (6, 29)
+Current player 1 and current strategies (6, 29) took 0.26 seconds to finish estimate with resulting utilities: [6.77610812 5.31719643]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (7, 29)
+Current player 1 and current strategies (7, 29) took 0.27 seconds to finish estimate with resulting utilities: [6.72851258 4.96568693]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (8, 29)
+Current player 1 and current strategies (8, 29) took 0.24 seconds to finish estimate with resulting utilities: [6.66317034 5.73176217]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (9, 29)
+Current player 1 and current strategies (9, 29) took 0.28 seconds to finish estimate with resulting utilities: [6.99219529 4.52160502]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (10, 29)
+Current player 1 and current strategies (10, 29) took 0.29 seconds to finish estimate with resulting utilities: [6.91863882 4.69527163]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (11, 29)
+Current player 1 and current strategies (11, 29) took 0.26 seconds to finish estimate with resulting utilities: [6.42646197 4.99707485]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (12, 29)
+Current player 1 and current strategies (12, 29) took 0.29 seconds to finish estimate with resulting utilities: [6.86629836 4.57976755]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (13, 29)
+Current player 1 and current strategies (13, 29) took 0.27 seconds to finish estimate with resulting utilities: [6.46363398 5.03323587]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (14, 29)
+Current player 1 and current strategies (14, 29) took 0.27 seconds to finish estimate with resulting utilities: [6.47662409 4.1986029 ]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (15, 29)
+Current player 1 and current strategies (15, 29) took 0.27 seconds to finish estimate with resulting utilities: [6.94404375 4.98877999]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (16, 29)
+Current player 1 and current strategies (16, 29) took 0.3 seconds to finish estimate with resulting utilities: [7.03686589 4.65344944]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (17, 29)
+Current player 1 and current strategies (17, 29) took 0.29 seconds to finish estimate with resulting utilities: [6.63802349 4.78646636]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (18, 29)
+Current player 1 and current strategies (18, 29) took 0.28 seconds to finish estimate with resulting utilities: [6.75901119 5.17352861]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (19, 29)
+Current player 1 and current strategies (19, 29) took 0.3 seconds to finish estimate with resulting utilities: [6.18328692 5.1384376 ]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (20, 29)
+Current player 1 and current strategies (20, 29) took 0.31 seconds to finish estimate with resulting utilities: [6.83998232 3.9477712 ]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (21, 29)
+Current player 1 and current strategies (21, 29) took 0.27 seconds to finish estimate with resulting utilities: [6.88402682 4.68059357]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (22, 29)
+Current player 1 and current strategies (22, 29) took 0.32 seconds to finish estimate with resulting utilities: [6.58878137 4.55468395]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (23, 29)
+Current player 1 and current strategies (23, 29) took 0.28 seconds to finish estimate with resulting utilities: [6.21629564 4.42933273]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (24, 29)
+Current player 1 and current strategies (24, 29) took 0.29 seconds to finish estimate with resulting utilities: [6.74835378 5.00364766]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (25, 29)
+Current player 1 and current strategies (25, 29) took 0.26 seconds to finish estimate with resulting utilities: [6.56791563 4.77234153]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (26, 29)
+Current player 1 and current strategies (26, 29) took 1.2 seconds to finish estimate with resulting utilities: [7.1439063  4.44846842]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (27, 29)
+Current player 1 and current strategies (27, 29) took 0.29 seconds to finish estimate with resulting utilities: [6.71227241 4.64506175]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (28, 29)
+Current player 1 and current strategies (28, 29) took 0.26 seconds to finish estimate with resulting utilities: [6.3804997 4.813376 ]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (29, 29)
+Current player 1 and current strategies (29, 29) took 0.26 seconds to finish estimate with resulting utilities: [6.68724726 5.05365728]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+Computing meta_strategies
+
+ Metagame display:
+Player 0 Payoff matrix:
+
+           0              1              2              3              4              5              6              7              8              9             10             11             12             13             14             15             16             17             18             19             20             21             22             23             24             25             26             27             28             29
+    0     1.74           2.86           2.02           2.90           3.33           3.00           2.98           2.66           3.11           3.16           2.86           3.27           3.30           3.28           3.26           2.91           3.07           2.88           3.04           3.15           3.50           3.17           3.17           3.32           3.53           3.21           2.92           3.13           3.01           3.08
+    1     7.24           5.53           4.04           5.54           5.21           5.15           5.27           5.45           5.43           5.27           5.13           5.55           5.56           5.39           5.72           5.04           5.47           5.70           5.59           5.12           5.45           5.62           5.28           5.05           5.65           5.76           5.50           5.48           5.25           5.18
+    2     6.05           6.04           3.24           6.30           5.76           5.11           5.88           4.67           6.50           5.04           5.57           5.97           5.95           6.17           6.16           6.35           4.54           5.70           5.63           4.41           6.17           5.80           5.93           6.27           5.47           5.89           6.40           6.35           6.19           6.51
+    3     7.08           6.01           3.55           5.51           5.75           5.87           5.76           5.02           5.22           5.26           5.44           5.86           5.23           6.10           5.07           5.81           5.15           5.38           5.84           4.99           5.06           5.17           5.24           5.60           5.09           5.38           5.71           5.40           5.52           5.50
+    4     6.92           6.33           3.75           5.92           5.18           5.78           5.85           5.94           6.80           5.46           5.83           6.49           5.59           6.31           6.33           6.06           5.69           5.97           5.72           5.70           6.07           6.29           5.55           6.35           6.21           6.64           6.49           6.00           6.60           7.16
+    5     7.11           5.81           4.43           5.37           4.77           5.78           5.69           5.44           6.57           5.73           6.02           6.66           6.10           6.89           6.68           6.71           5.31           6.64           6.94           5.60           6.57           6.50           6.11           6.44           6.58           6.60           6.37           6.48           6.58           7.07
+    6     7.04           6.07           4.42           5.12           4.49           4.53           5.75           6.22           6.62           6.28           5.98           6.43           6.37           6.45           6.29           6.28           5.83           6.55           6.42           6.07           6.45           6.67           6.29           6.58           6.52           6.63           6.56           6.63           6.41           6.78
+    7     7.04           5.97           3.81           5.21           4.50           4.32           5.12           5.56           6.35           5.50           6.40           6.60           6.45           6.51           6.35           6.47           5.30           6.44           6.48           5.87           6.48           6.38           6.45           6.23           6.42           7.16           6.38           6.72           6.85           6.73
+    8     7.28           5.92           4.02           5.71           5.33           5.13           5.46           5.04           6.19           5.37           6.39           6.50           6.47           6.45           6.26           6.38           5.60           6.24           6.56           5.51           6.25           6.66           6.22           6.41           6.31           6.53           6.14           6.33           6.30           6.66
+    9     6.77           6.10           3.43           5.25           4.65           4.60           5.00           4.59           5.60           4.73           6.42           6.44           6.47           6.58           6.76           6.55           6.14           6.51           6.52           5.36           6.49           6.51           6.11           6.43           6.55           6.43           6.96           6.65           6.71           6.99
+   10     7.04           5.66           4.17           5.73           4.78           4.49           5.18           4.77           5.79           4.41           5.19           6.47           6.19           6.42           6.64           6.61           5.58           6.15           6.55           6.03           6.29           6.43           5.86           6.60           6.31           6.08           6.31           6.42           6.21           6.92
+   11     7.12           5.96           4.05           5.50           4.99           4.69           5.04           4.78           5.23           4.08           4.55           5.83           6.14           6.40           6.27           6.16           5.52           6.12           6.42           6.08           6.24           6.30           5.81           5.90           6.39           6.51           6.28           6.18           6.44           6.43
+   12     7.08           6.44           4.20           5.57           4.76           5.06           5.16           5.29           6.03           4.53           5.04           5.17           5.75           6.59           6.84           6.69           5.33           6.23           6.56           5.65           6.44           5.99           5.71           6.66           6.31           6.57           6.48           6.20           6.65           6.87
+   13     6.86           6.08           4.24           5.66           4.64           4.56           4.85           5.19           5.24           4.79           4.54           4.59           4.16           5.47           6.44           6.22           5.19           6.27           6.22           5.61           6.44           6.30           5.84           6.20           5.75           6.36           6.34           5.90           5.65           6.46
+   14     6.88           5.64           3.81           5.58           4.73           4.43           5.27           5.57           5.66           4.25           4.52           4.74           4.22           5.24           5.11           6.17           4.66           6.31           6.39           5.53           6.04           5.83           5.32           6.18           5.51           6.38           6.77           5.82           6.04           6.48
+   15     7.08           6.30           4.58           5.46           4.93           4.94           5.54           5.27           5.61           4.81           4.78           5.42           4.72           5.27           4.59           5.47           5.71           6.27           6.76           5.55           6.54           6.57           5.85           6.75           6.68           6.46           6.22           6.51           6.25           6.94
+   16     7.13           5.98           3.33           5.17           4.98           4.14           5.15           4.21           5.00           4.59           4.47           4.88           4.04           4.81           3.72           4.57           4.98           6.39           6.41           5.54           6.47           6.43           5.46           6.33           6.40           6.25           6.77           6.40           6.22           7.04
+   17     7.48           5.75           4.11           5.64           4.88           4.67           4.93           4.91           5.18           4.05           4.44           4.97           4.02           5.01           4.46           4.60           4.17           5.56           6.45           5.73           6.45           6.54           5.93           6.58           6.55           6.63           6.50           6.28           6.68           6.64
+   18     7.06           5.73           4.08           5.78           4.75           4.75           5.36           5.17           5.60           4.58           4.55           5.00           4.72           5.29           4.61           5.39           4.67           5.00           5.79           5.40           6.42           6.44           5.72           6.29           6.46           6.41           6.24           6.25           6.59           6.76
+   19     6.68           5.57           3.15           5.30           4.43           4.12           4.32           4.10           5.00           3.41           4.10           4.91           3.40           4.57           3.79           4.17           3.58           3.89           4.41           3.71           5.77           5.49           4.82           5.81           5.12           6.25           6.02           5.38           6.09           6.18
+   20     7.11           5.56           3.69           5.31           4.85           4.68           4.66           4.78           5.45           4.30           4.48           5.04           4.03           4.73           3.89           4.56           3.77           4.45           4.90           4.48           4.80           6.46           6.19           6.65           5.83           6.44           6.33           6.00           6.28           6.84
+   21     7.29           5.77           4.00           5.61           4.90           5.07           4.99           5.16           5.45           4.53           4.64           4.94           4.46           5.05           4.28           4.52           4.41           4.89           4.93           4.28           4.16           5.44           6.07           6.71           5.87           6.65           6.17           6.48           6.24           6.88
+   22     6.90           5.64           3.98           5.71           4.76           4.52           4.87           4.69           5.26           4.29           4.61           4.44           3.78           4.75           3.85           4.47           4.09           4.04           4.48           4.01           3.96           4.29           4.53           5.78           5.50           6.11           5.78           5.58           6.12           6.59
+   23     7.09           5.27           4.31           5.81           4.61           4.29           4.94           4.87           5.57           4.58           4.91           4.99           4.08           4.74           4.07           4.92           3.94           4.95           5.23           3.96           4.28           4.85           4.14           5.54           6.07           6.83           6.50           6.32           5.86           6.22
+   24     7.23           5.63           4.00           5.61           4.72           4.81           5.41           4.76           5.35           4.54           4.66           4.97           4.34           4.58           3.44           4.85           4.56           4.67           4.57           3.80           3.84           4.04           3.99           4.55           5.53           6.70           6.45           6.46           6.58           6.75
+   25     7.08           5.66           4.20           5.57           4.85           4.75           5.09           5.02           5.44           4.33           4.51           5.37           4.47           4.96           4.55           4.46           4.55           4.45           4.85           4.21           4.05           4.73           4.62           5.19           4.76           5.62           6.21           5.89           6.60           6.57
+   26     7.23           5.96           4.07           5.90           4.53           4.45           4.61           4.71           5.65           4.49           4.62           5.10           4.37           4.83           4.53           4.72           4.23           4.72           5.00           4.42           4.49           4.56           4.16           4.73           5.13           5.12           5.58           5.92           6.58           7.14
+   27     7.14           5.74           4.59           5.62           4.83           4.89           4.97           4.89           5.11           4.22           4.63           5.27           4.74           4.49           4.12           5.24           4.51           4.96           4.95           4.45           4.07           4.64           4.18           4.34           5.25           4.93           4.25           5.29           6.48           6.71
+   28     7.31           5.51           4.17           5.48           4.79           4.60           5.06           5.02           5.48           4.59           4.80           4.92           4.30           5.01           4.41           4.79           4.21           4.82           4.92           4.54           4.14           4.69           4.51           4.26           4.51           4.50           4.10           4.36           5.55           6.38
+   29     6.81           5.89           4.57           5.63           4.91           4.86           5.32           4.97           5.73           4.52           4.70           5.00           4.58           5.03           4.20           4.99           4.65           4.79           5.17           5.14           3.95           4.68           4.55           4.43           5.00           4.77           4.45           4.65           4.81           5.87
+
+
+
+Player 1 Payoff matrix:
+
+           0              1              2              3              4              5              6              7              8              9             10             11             12             13             14             15             16             17             18             19             20             21             22             23             24             25             26             27             28             29
+    0     1.74           7.24           6.05           7.08           6.92           7.11           7.04           7.04           7.28           6.77           7.04           7.12           7.08           6.86           6.88           7.08           7.13           7.48           7.06           6.68           7.11           7.29           6.90           7.09           7.23           7.08           7.23           7.14           7.31           6.81
+    1     2.86           5.53           6.04           6.01           6.33           5.81           6.07           5.97           5.92           6.10           5.66           5.96           6.44           6.08           5.64           6.30           5.98           5.75           5.73           5.57           5.56           5.77           5.64           5.27           5.63           5.66           5.96           5.74           5.51           5.89
+    2     2.02           4.04           3.24           3.55           3.75           4.43           4.42           3.81           4.02           3.43           4.17           4.05           4.20           4.24           3.81           4.58           3.33           4.11           4.08           3.15           3.69           4.00           3.98           4.31           4.00           4.20           4.07           4.59           4.17           4.57
+    3     2.90           5.54           6.30           5.51           5.92           5.37           5.12           5.21           5.71           5.25           5.73           5.50           5.57           5.66           5.58           5.46           5.17           5.64           5.78           5.30           5.31           5.61           5.71           5.81           5.61           5.57           5.90           5.62           5.48           5.63
+    4     3.33           5.21           5.76           5.75           5.18           4.77           4.49           4.50           5.33           4.65           4.78           4.99           4.76           4.64           4.73           4.93           4.98           4.88           4.75           4.43           4.85           4.90           4.76           4.61           4.72           4.85           4.53           4.83           4.79           4.91
+    5     3.00           5.15           5.11           5.87           5.78           5.78           4.53           4.32           5.13           4.60           4.49           4.69           5.06           4.56           4.43           4.94           4.14           4.67           4.75           4.12           4.68           5.07           4.52           4.29           4.81           4.75           4.45           4.89           4.60           4.86
+    6     2.98           5.27           5.88           5.76           5.85           5.69           5.75           5.12           5.46           5.00           5.18           5.04           5.16           4.85           5.27           5.54           5.15           4.93           5.36           4.32           4.66           4.99           4.87           4.94           5.41           5.09           4.61           4.97           5.06           5.32
+    7     2.66           5.45           4.67           5.02           5.94           5.44           6.22           5.56           5.04           4.59           4.77           4.78           5.29           5.19           5.57           5.27           4.21           4.91           5.17           4.10           4.78           5.16           4.69           4.87           4.76           5.02           4.71           4.89           5.02           4.97
+    8     3.11           5.43           6.50           5.22           6.80           6.57           6.62           6.35           6.19           5.60           5.79           5.23           6.03           5.24           5.66           5.61           5.00           5.18           5.60           5.00           5.45           5.45           5.26           5.57           5.35           5.44           5.65           5.11           5.48           5.73
+    9     3.16           5.27           5.04           5.26           5.46           5.73           6.28           5.50           5.37           4.73           4.41           4.08           4.53           4.79           4.25           4.81           4.59           4.05           4.58           3.41           4.30           4.53           4.29           4.58           4.54           4.33           4.49           4.22           4.59           4.52
+   10     2.86           5.13           5.57           5.44           5.83           6.02           5.98           6.40           6.39           6.42           5.19           4.55           5.04           4.54           4.52           4.78           4.47           4.44           4.55           4.10           4.48           4.64           4.61           4.91           4.66           4.51           4.62           4.63           4.80           4.70
+   11     3.27           5.55           5.97           5.86           6.49           6.66           6.43           6.60           6.50           6.44           6.47           5.83           5.17           4.59           4.74           5.42           4.88           4.97           5.00           4.91           5.04           4.94           4.44           4.99           4.97           5.37           5.10           5.27           4.92           5.00
+   12     3.30           5.56           5.95           5.23           5.59           6.10           6.37           6.45           6.47           6.47           6.19           6.14           5.75           4.16           4.22           4.72           4.04           4.02           4.72           3.40           4.03           4.46           3.78           4.08           4.34           4.47           4.37           4.74           4.30           4.58
+   13     3.28           5.39           6.17           6.10           6.31           6.89           6.45           6.51           6.45           6.58           6.42           6.40           6.59           5.47           5.24           5.27           4.81           5.01           5.29           4.57           4.73           5.05           4.75           4.74           4.58           4.96           4.83           4.49           5.01           5.03
+   14     3.26           5.72           6.16           5.07           6.33           6.68           6.29           6.35           6.26           6.76           6.64           6.27           6.84           6.44           5.11           4.59           3.72           4.46           4.61           3.79           3.89           4.28           3.85           4.07           3.44           4.55           4.53           4.12           4.41           4.20
+   15     2.91           5.04           6.35           5.81           6.06           6.71           6.28           6.47           6.38           6.55           6.61           6.16           6.69           6.22           6.17           5.47           4.57           4.60           5.39           4.17           4.56           4.52           4.47           4.92           4.85           4.46           4.72           5.24           4.79           4.99
+   16     3.07           5.47           4.54           5.15           5.69           5.31           5.83           5.30           5.60           6.14           5.58           5.52           5.33           5.19           4.66           5.71           4.98           4.17           4.67           3.58           3.77           4.41           4.09           3.94           4.56           4.55           4.23           4.51           4.21           4.65
+   17     2.88           5.70           5.70           5.38           5.97           6.64           6.55           6.44           6.24           6.51           6.15           6.12           6.23           6.27           6.31           6.27           6.39           5.56           5.00           3.89           4.45           4.89           4.04           4.95           4.67           4.45           4.72           4.96           4.82           4.79
+   18     3.04           5.59           5.63           5.84           5.72           6.94           6.42           6.48           6.56           6.52           6.55           6.42           6.56           6.22           6.39           6.76           6.41           6.45           5.79           4.41           4.90           4.93           4.48           5.23           4.57           4.85           5.00           4.95           4.92           5.17
+   19     3.15           5.12           4.41           4.99           5.70           5.60           6.07           5.87           5.51           5.36           6.03           6.08           5.65           5.61           5.53           5.55           5.54           5.73           5.40           3.71           4.48           4.28           4.01           3.96           3.80           4.21           4.42           4.45           4.54           5.14
+   20     3.50           5.45           6.17           5.06           6.07           6.57           6.45           6.48           6.25           6.49           6.29           6.24           6.44           6.44           6.04           6.54           6.47           6.45           6.42           5.77           4.80           4.16           3.96           4.28           3.84           4.05           4.49           4.07           4.14           3.95
+   21     3.17           5.62           5.80           5.17           6.29           6.50           6.67           6.38           6.66           6.51           6.43           6.30           5.99           6.30           5.83           6.57           6.43           6.54           6.44           5.49           6.46           5.44           4.29           4.85           4.04           4.73           4.56           4.64           4.69           4.68
+   22     3.17           5.28           5.93           5.24           5.55           6.11           6.29           6.45           6.22           6.11           5.86           5.81           5.71           5.84           5.32           5.85           5.46           5.93           5.72           4.82           6.19           6.07           4.53           4.14           3.99           4.62           4.16           4.18           4.51           4.55
+   23     3.32           5.05           6.27           5.60           6.35           6.44           6.58           6.23           6.41           6.43           6.60           5.90           6.66           6.20           6.18           6.75           6.33           6.58           6.29           5.81           6.65           6.71           5.78           5.54           4.55           5.19           4.73           4.34           4.26           4.43
+   24     3.53           5.65           5.47           5.09           6.21           6.58           6.52           6.42           6.31           6.55           6.31           6.39           6.31           5.75           5.51           6.68           6.40           6.55           6.46           5.12           5.83           5.87           5.50           6.07           5.53           4.76           5.13           5.25           4.51           5.00
+   25     3.21           5.76           5.89           5.38           6.64           6.60           6.63           7.16           6.53           6.43           6.08           6.51           6.57           6.36           6.38           6.46           6.25           6.63           6.41           6.25           6.44           6.65           6.11           6.83           6.70           5.62           5.12           4.93           4.50           4.77
+   26     2.92           5.50           6.40           5.71           6.49           6.37           6.56           6.38           6.14           6.96           6.31           6.28           6.48           6.34           6.77           6.22           6.77           6.50           6.24           6.02           6.33           6.17           5.78           6.50           6.45           6.21           5.58           4.25           4.10           4.45
+   27     3.13           5.48           6.35           5.40           6.00           6.48           6.63           6.72           6.33           6.65           6.42           6.18           6.20           5.90           5.82           6.51           6.40           6.28           6.25           5.38           6.00           6.48           5.58           6.32           6.46           5.89           5.92           5.29           4.36           4.65
+   28     3.01           5.25           6.19           5.52           6.60           6.58           6.41           6.85           6.30           6.71           6.21           6.44           6.65           5.65           6.04           6.25           6.22           6.68           6.59           6.09           6.28           6.24           6.12           5.86           6.58           6.60           6.58           6.48           5.55           4.81
+   29     3.08           5.18           6.51           5.50           7.16           7.07           6.78           6.73           6.66           6.99           6.92           6.43           6.87           6.46           6.48           6.94           7.04           6.64           6.76           6.18           6.84           6.88           6.59           6.22           6.75           6.57           7.14           6.71           6.38           5.87
+
+
+
+Social Welfare Sum Matrix:
+
+           0              1              2              3              4              5              6              7              8              9             10             11             12             13             14             15             16             17             18             19             20             21             22             23             24             25             26             27             28             29
+    0     3.48          10.10           8.07           9.98          10.25          10.12          10.02           9.70          10.40           9.93           9.90          10.39          10.38          10.14          10.14           9.98          10.20          10.36          10.09           9.83          10.61          10.46          10.07          10.41          10.75          10.29          10.15          10.27          10.33           9.89
+    1    10.10          11.06          10.08          11.55          11.54          10.96          11.34          11.41          11.35          11.37          10.79          11.52          12.00          11.48          11.36          11.34          11.45          11.45          11.32          10.69          11.01          11.39          10.92          10.33          11.27          11.42          11.47          11.22          10.76          11.07
+    2     8.07          10.08           6.49           9.85           9.52           9.53          10.30           8.48          10.53           8.47           9.74          10.02          10.15          10.41           9.96          10.93           7.87           9.80           9.71           7.56           9.87           9.80           9.90          10.58           9.46          10.08          10.47          10.95          10.36          11.08
+    3     9.98          11.55           9.85          11.02          11.67          11.25          10.89          10.23          10.93          10.51          11.17          11.36          10.79          11.76          10.65          11.26          10.32          11.02          11.63          10.29          10.37          10.78          10.95          11.41          10.70          10.94          11.61          11.02          10.99          11.13
+    4    10.25          11.54           9.52          11.67          10.36          10.55          10.34          10.44          12.13          10.11          10.60          11.48          10.35          10.95          11.06          11.00          10.67          10.85          10.47          10.13          10.92          11.19          10.31          10.96          10.94          11.49          11.02          10.83          11.39          12.07
+    5    10.12          10.96           9.53          11.25          10.55          11.56          10.22           9.76          11.70          10.33          10.51          11.35          11.15          11.45          11.12          11.65           9.45          11.31          11.69           9.72          11.25          11.57          10.63          10.73          11.39          11.34          10.82          11.38          11.18          11.93
+    6    10.02          11.34          10.30          10.89          10.34          10.22          11.50          11.35          12.08          11.28          11.16          11.47          11.54          11.31          11.56          11.83          10.98          11.48          11.78          10.38          11.11          11.66          11.16          11.52          11.93          11.72          11.17          11.60          11.47          12.09
+    7     9.70          11.41           8.48          10.23          10.44           9.76          11.35          11.11          11.39          10.09          11.17          11.38          11.75          11.71          11.92          11.74           9.51          11.35          11.65           9.97          11.26          11.55          11.14          11.10          11.19          12.19          11.09          11.61          11.87          11.69
+    8    10.40          11.35          10.53          10.93          12.13          11.70          12.08          11.39          12.38          10.97          12.18          11.73          12.50          11.70          11.92          11.99          10.61          11.42          12.16          10.51          11.70          12.11          11.47          11.97          11.66          11.97          11.79          11.44          11.78          12.39
+    9     9.93          11.37           8.47          10.51          10.11          10.33          11.28          10.09          10.97           9.46          10.83          10.52          11.00          11.37          11.01          11.36          10.72          10.56          11.10           8.77          10.80          11.05          10.39          11.01          11.08          10.76          11.45          10.87          11.30          11.51
+   10     9.90          10.79           9.74          11.17          10.60          10.51          11.16          11.17          12.18          10.83          10.38          11.02          11.23          10.96          11.16          11.40          10.05          10.59          11.10          10.12          10.77          11.07          10.47          11.52          10.97          10.59          10.93          11.05          11.01          11.61
+   11    10.39          11.52          10.02          11.36          11.48          11.35          11.47          11.38          11.73          10.52          11.02          11.66          11.31          10.98          11.01          11.58          10.40          11.09          11.42          10.99          11.28          11.23          10.25          10.89          11.36          11.88          11.39          11.45          11.37          11.42
+   12    10.38          12.00          10.15          10.79          10.35          11.15          11.54          11.75          12.50          11.00          11.23          11.31          11.49          10.75          11.06          11.41           9.37          10.24          11.28           9.05          10.47          10.45           9.50          10.74          10.64          11.04          10.85          10.95          10.94          11.45
+   13    10.14          11.48          10.41          11.76          10.95          11.45          11.31          11.71          11.70          11.37          10.96          10.98          10.75          10.93          11.68          11.48          10.01          11.28          11.51          10.18          11.17          11.34          10.58          10.94          10.33          11.32          11.16          10.39          10.66          11.50
+   14    10.14          11.36           9.96          10.65          11.06          11.12          11.56          11.92          11.92          11.01          11.16          11.01          11.06          11.68          10.22          10.76           8.38          10.77          11.00           9.32           9.93          10.11           9.17          10.25           8.96          10.93          11.29           9.94          10.45          10.68
+   15     9.98          11.34          10.93          11.26          11.00          11.65          11.83          11.74          11.99          11.36          11.40          11.58          11.41          11.48          10.76          10.95          10.28          10.86          12.14           9.72          11.10          11.09          10.31          11.67          11.53          10.92          10.94          11.75          11.04          11.93
+   16    10.20          11.45           7.87          10.32          10.67           9.45          10.98           9.51          10.61          10.72          10.05          10.40           9.37          10.01           8.38          10.28           9.97          10.56          11.09           9.12          10.24          10.84           9.55          10.27          10.96          10.80          11.00          10.91          10.43          11.69
+   17    10.36          11.45           9.80          11.02          10.85          11.31          11.48          11.35          11.42          10.56          10.59          11.09          10.24          11.28          10.77          10.86          10.56          11.12          11.45           9.62          10.90          11.43           9.97          11.54          11.22          11.08          11.22          11.23          11.50          11.42
+   18    10.09          11.32           9.71          11.63          10.47          11.69          11.78          11.65          12.16          11.10          11.10          11.42          11.28          11.51          11.00          12.14          11.09          11.45          11.58           9.81          11.32          11.36          10.20          11.52          11.04          11.26          11.24          11.20          11.51          11.93
+   19     9.83          10.69           7.56          10.29          10.13           9.72          10.38           9.97          10.51           8.77          10.12          10.99           9.05          10.18           9.32           9.72           9.12           9.62           9.81           7.42          10.25           9.78           8.83           9.77           8.91          10.46          10.44           9.84          10.63          11.32
+   20    10.61          11.01           9.87          10.37          10.92          11.25          11.11          11.26          11.70          10.80          10.77          11.28          10.47          11.17           9.93          11.10          10.24          10.90          11.32          10.25           9.61          10.62          10.15          10.92           9.67          10.50          10.83          10.08          10.42          10.79
+   21    10.46          11.39           9.80          10.78          11.19          11.57          11.66          11.55          12.11          11.05          11.07          11.23          10.45          11.34          10.11          11.09          10.84          11.43          11.36           9.78          10.62          10.88          10.36          11.56           9.92          11.38          10.73          11.12          10.93          11.56
+   22    10.07          10.92           9.90          10.95          10.31          10.63          11.16          11.14          11.47          10.39          10.47          10.25           9.50          10.58           9.17          10.31           9.55           9.97          10.20           8.83          10.15          10.36           9.05           9.92           9.49          10.73           9.94           9.77          10.62          11.14
+   23    10.41          10.33          10.58          11.41          10.96          10.73          11.52          11.10          11.97          11.01          11.52          10.89          10.74          10.94          10.25          11.67          10.27          11.54          11.52           9.77          10.92          11.56           9.92          11.07          10.62          12.02          11.23          10.67          10.12          10.65
+   24    10.75          11.27           9.46          10.70          10.94          11.39          11.93          11.19          11.66          11.08          10.97          11.36          10.64          10.33           8.96          11.53          10.96          11.22          11.04           8.91           9.67           9.92           9.49          10.62          11.06          11.46          11.59          11.70          11.09          11.75
+   25    10.29          11.42          10.08          10.94          11.49          11.34          11.72          12.19          11.97          10.76          10.59          11.88          11.04          11.32          10.93          10.92          10.80          11.08          11.26          10.46          10.50          11.38          10.73          12.02          11.46          11.25          11.33          10.83          11.10          11.34
+   26    10.15          11.47          10.47          11.61          11.02          10.82          11.17          11.09          11.79          11.45          10.93          11.39          10.85          11.16          11.29          10.94          11.00          11.22          11.24          10.44          10.83          10.73           9.94          11.23          11.59          11.33          11.17          10.17          10.68          11.59
+   27    10.27          11.22          10.95          11.02          10.83          11.38          11.60          11.61          11.44          10.87          11.05          11.45          10.95          10.39           9.94          11.75          10.91          11.23          11.20           9.84          10.08          11.12           9.77          10.67          11.70          10.83          10.17          10.59          10.84          11.36
+   28    10.33          10.76          10.36          10.99          11.39          11.18          11.47          11.87          11.78          11.30          11.01          11.37          10.94          10.66          10.45          11.04          10.43          11.50          11.51          10.63          10.42          10.93          10.62          10.12          11.09          11.10          10.68          10.84          11.09          11.19
+   29     9.89          11.07          11.08          11.13          12.07          11.93          12.09          11.69          12.39          11.51          11.61          11.42          11.45          11.50          10.68          11.93          11.69          11.42          11.93          11.32          10.79          11.56          11.14          10.65          11.75          11.34          11.59          11.36          11.19          11.74
+
+
+
+Meta-strategy probabilities:
+  Player 0: 0.0010 0.0010 0.3591 0.0153 0.4024 0.0222 0.0010 0.0010 0.1760 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010
+  Player 1: 0.0010 0.0010 0.3591 0.0153 0.4024 0.0222 0.0010 0.0010 0.1760 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010
+NEW LAMBDA 0.001
+
+============================================================
+PSRO Iteration 29
+Time elapsed: 1263.7s
+============================================================
+Approximating Best Response
+PSRO policy 30: β=0.0000
+
+Step 1: Training BC exploration policy on welfare buffer (100000 trajectories, top-100000 for BC)...
+  Training Player 0's BC policy on 112551 transitions
+Average loss for epoch 0: 1.2125540627775906
+Exiting training after 1 epochs with loss of 0.35302001739216743
+BC training done in 1.2s.
+
+Training via vectorized SAC+KL (100000 steps)...
+  rejax SAC+KL: 64 envs, 100000 steps, β=0.0000
+  rejax SAC+KL done in 24.0s, final eval return: 6.78
+  Extracted 69432 training episodes for welfare buffer
+  Loaded JAX-trained weights into policy.
+  Added 69432 SAC trajectories to welfare buffer (size=100000)
+SAC training took 24.6s.
+Updating Empirical Game
+
+Estimating current strategies:  (30, 0)
+Current player 0 and current strategies (30, 0) took 0.36 seconds to finish estimate with resulting utilities: [5.29334842 1.55248231]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (30, 1)
+Current player 0 and current strategies (30, 1) took 0.36 seconds to finish estimate with resulting utilities: [5.25081551 4.18545441]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (30, 2)
+Current player 0 and current strategies (30, 2) took 0.38 seconds to finish estimate with resulting utilities: [4.57943344 3.14059945]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (30, 3)
+Current player 0 and current strategies (30, 3) took 0.3 seconds to finish estimate with resulting utilities: [6.33280311 4.6497593 ]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (30, 4)
+Current player 0 and current strategies (30, 4) took 0.3 seconds to finish estimate with resulting utilities: [6.05240868 4.66520999]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (30, 5)
+Current player 0 and current strategies (30, 5) took 0.29 seconds to finish estimate with resulting utilities: [5.51779219 4.13738748]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (30, 6)
+Current player 0 and current strategies (30, 6) took 0.29 seconds to finish estimate with resulting utilities: [6.01161686 4.49706619]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (30, 7)
+Current player 0 and current strategies (30, 7) took 0.33 seconds to finish estimate with resulting utilities: [5.19255329 4.25007136]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (30, 8)
+Current player 0 and current strategies (30, 8) took 0.27 seconds to finish estimate with resulting utilities: [6.42958609 4.80104689]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (30, 9)
+Current player 0 and current strategies (30, 9) took 0.27 seconds to finish estimate with resulting utilities: [5.17605413 4.36158319]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (30, 10)
+Current player 0 and current strategies (30, 10) took 0.33 seconds to finish estimate with resulting utilities: [5.97121042 4.59512454]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (30, 11)
+Current player 0 and current strategies (30, 11) took 0.27 seconds to finish estimate with resulting utilities: [6.11268099 4.76053067]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (30, 12)
+Current player 0 and current strategies (30, 12) took 0.29 seconds to finish estimate with resulting utilities: [6.20800933 4.69606326]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (30, 13)
+Current player 0 and current strategies (30, 13) took 0.23 seconds to finish estimate with resulting utilities: [6.58770439 4.87707745]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (30, 14)
+Current player 0 and current strategies (30, 14) took 0.27 seconds to finish estimate with resulting utilities: [5.8493178  4.20214023]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (30, 15)
+Current player 0 and current strategies (30, 15) took 0.26 seconds to finish estimate with resulting utilities: [6.04256419 4.99714129]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (30, 16)
+Current player 0 and current strategies (30, 16) took 0.31 seconds to finish estimate with resulting utilities: [4.84451971 4.10620546]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (30, 17)
+Current player 0 and current strategies (30, 17) took 0.25 seconds to finish estimate with resulting utilities: [6.2058135  4.34561597]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (30, 18)
+Current player 0 and current strategies (30, 18) took 0.26 seconds to finish estimate with resulting utilities: [6.36430283 4.61388224]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (30, 19)
+Current player 0 and current strategies (30, 19) took 0.29 seconds to finish estimate with resulting utilities: [5.31134645 3.8693293 ]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (30, 20)
+Current player 0 and current strategies (30, 20) took 0.29 seconds to finish estimate with resulting utilities: [6.397206   4.32569284]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (30, 21)
+Current player 0 and current strategies (30, 21) took 0.27 seconds to finish estimate with resulting utilities: [6.15607293 4.80511208]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (30, 22)
+Current player 0 and current strategies (30, 22) took 0.31 seconds to finish estimate with resulting utilities: [4.87441961 3.87325618]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (30, 23)
+Current player 0 and current strategies (30, 23) took 0.25 seconds to finish estimate with resulting utilities: [6.27379111 4.19752503]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (30, 24)
+Current player 0 and current strategies (30, 24) took 0.24 seconds to finish estimate with resulting utilities: [6.13682854 4.2212814 ]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (30, 25)
+Current player 0 and current strategies (30, 25) took 0.28 seconds to finish estimate with resulting utilities: [6.29133671 4.63302877]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (30, 26)
+Current player 0 and current strategies (30, 26) took 0.33 seconds to finish estimate with resulting utilities: [6.46002379 4.26436342]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (30, 27)
+Current player 0 and current strategies (30, 27) took 0.28 seconds to finish estimate with resulting utilities: [6.19194338 4.67924475]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (30, 28)
+Current player 0 and current strategies (30, 28) took 0.3 seconds to finish estimate with resulting utilities: [5.91077476 4.14051912]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (30, 29)
+Current player 0 and current strategies (30, 29) took 0.29 seconds to finish estimate with resulting utilities: [6.57964918 4.52300611]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (30, 30)
+Current player 0 and current strategies (30, 30) took 0.3 seconds to finish estimate with resulting utilities: [5.94266432 4.4134248 ]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (0, 30)
+Current player 1 and current strategies (0, 30) took 0.22 seconds to finish estimate with resulting utilities: [3.0735334  7.23913351]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (1, 30)
+Current player 1 and current strategies (1, 30) took 0.28 seconds to finish estimate with resulting utilities: [5.60346141 5.65260187]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (2, 30)
+Current player 1 and current strategies (2, 30) took 0.32 seconds to finish estimate with resulting utilities: [5.56678844 4.38689987]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (3, 30)
+Current player 1 and current strategies (3, 30) took 0.27 seconds to finish estimate with resulting utilities: [5.32264826 5.40107538]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (4, 30)
+Current player 1 and current strategies (4, 30) took 0.28 seconds to finish estimate with resulting utilities: [6.00426973 4.62513148]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (5, 30)
+Current player 1 and current strategies (5, 30) took 0.27 seconds to finish estimate with resulting utilities: [6.1355194 4.6258044]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (6, 30)
+Current player 1 and current strategies (6, 30) took 0.28 seconds to finish estimate with resulting utilities: [6.70499157 4.7104744 ]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (7, 30)
+Current player 1 and current strategies (7, 30) took 0.3 seconds to finish estimate with resulting utilities: [6.34542426 4.90092687]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (8, 30)
+Current player 1 and current strategies (8, 30) took 0.26 seconds to finish estimate with resulting utilities: [6.09638295 5.51881309]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (9, 30)
+Current player 1 and current strategies (9, 30) took 0.31 seconds to finish estimate with resulting utilities: [6.14209449 4.39579667]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (10, 30)
+Current player 1 and current strategies (10, 30) took 0.29 seconds to finish estimate with resulting utilities: [6.04956272 4.68011197]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (11, 30)
+Current player 1 and current strategies (11, 30) took 0.28 seconds to finish estimate with resulting utilities: [6.26535327 4.6856906 ]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (12, 30)
+Current player 1 and current strategies (12, 30) took 0.29 seconds to finish estimate with resulting utilities: [6.15565626 4.28296285]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (13, 30)
+Current player 1 and current strategies (13, 30) took 0.28 seconds to finish estimate with resulting utilities: [5.99421784 5.07420103]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (14, 30)
+Current player 1 and current strategies (14, 30) took 0.3 seconds to finish estimate with resulting utilities: [5.38394249 4.09361173]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (15, 30)
+Current player 1 and current strategies (15, 30) took 0.3 seconds to finish estimate with resulting utilities: [6.36551628 4.69814224]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (16, 30)
+Current player 1 and current strategies (16, 30) took 0.29 seconds to finish estimate with resulting utilities: [6.34815732 4.76086278]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (17, 30)
+Current player 1 and current strategies (17, 30) took 0.28 seconds to finish estimate with resulting utilities: [6.1160376  4.64885255]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (18, 30)
+Current player 1 and current strategies (18, 30) took 0.28 seconds to finish estimate with resulting utilities: [5.95183715 4.54534563]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (19, 30)
+Current player 1 and current strategies (19, 30) took 0.32 seconds to finish estimate with resulting utilities: [4.4840307  3.93001783]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (20, 30)
+Current player 1 and current strategies (20, 30) took 0.28 seconds to finish estimate with resulting utilities: [5.82626069 3.78939927]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (21, 30)
+Current player 1 and current strategies (21, 30) took 0.28 seconds to finish estimate with resulting utilities: [6.20062926 4.89814498]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (22, 30)
+Current player 1 and current strategies (22, 30) took 0.32 seconds to finish estimate with resulting utilities: [5.2406789  4.17747863]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (23, 30)
+Current player 1 and current strategies (23, 30) took 0.29 seconds to finish estimate with resulting utilities: [5.58842151 4.18594345]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (24, 30)
+Current player 1 and current strategies (24, 30) took 0.3 seconds to finish estimate with resulting utilities: [6.14540076 4.83557684]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (25, 30)
+Current player 1 and current strategies (25, 30) took 0.26 seconds to finish estimate with resulting utilities: [6.38740405 4.95682627]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (26, 30)
+Current player 1 and current strategies (26, 30) took 0.3 seconds to finish estimate with resulting utilities: [6.15972224 4.4509243 ]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (27, 30)
+Current player 1 and current strategies (27, 30) took 0.29 seconds to finish estimate with resulting utilities: [6.06355695 4.33033541]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (28, 30)
+Current player 1 and current strategies (28, 30) took 0.26 seconds to finish estimate with resulting utilities: [6.30001516 4.98579846]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (29, 30)
+Current player 1 and current strategies (29, 30) took 0.28 seconds to finish estimate with resulting utilities: [5.9926487  4.76490277]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+
+Estimating current strategies:  (30, 30)
+Current player 1 and current strategies (30, 30) took 0.27 seconds to finish estimate with resulting utilities: [6.0244647  4.44276635]
+  Game table → welfare buffer: +200 trajs (buffer: 100000 → 100000, top score: 9.00)
+Computing meta_strategies
+
+ Metagame display:
+Player 0 Payoff matrix:
+
+           0              1              2              3              4              5              6              7              8              9             10             11             12             13             14             15             16             17             18             19             20             21             22             23             24             25             26             27             28             29             30
+    0     1.74           2.86           2.02           2.90           3.33           3.00           2.98           2.66           3.11           3.16           2.86           3.27           3.30           3.28           3.26           2.91           3.07           2.88           3.04           3.15           3.50           3.17           3.17           3.32           3.53           3.21           2.92           3.13           3.01           3.08           3.07
+    1     7.24           5.53           4.04           5.54           5.21           5.15           5.27           5.45           5.43           5.27           5.13           5.55           5.56           5.39           5.72           5.04           5.47           5.70           5.59           5.12           5.45           5.62           5.28           5.05           5.65           5.76           5.50           5.48           5.25           5.18           5.60
+    2     6.05           6.04           3.24           6.30           5.76           5.11           5.88           4.67           6.50           5.04           5.57           5.97           5.95           6.17           6.16           6.35           4.54           5.70           5.63           4.41           6.17           5.80           5.93           6.27           5.47           5.89           6.40           6.35           6.19           6.51           5.57
+    3     7.08           6.01           3.55           5.51           5.75           5.87           5.76           5.02           5.22           5.26           5.44           5.86           5.23           6.10           5.07           5.81           5.15           5.38           5.84           4.99           5.06           5.17           5.24           5.60           5.09           5.38           5.71           5.40           5.52           5.50           5.32
+    4     6.92           6.33           3.75           5.92           5.18           5.78           5.85           5.94           6.80           5.46           5.83           6.49           5.59           6.31           6.33           6.06           5.69           5.97           5.72           5.70           6.07           6.29           5.55           6.35           6.21           6.64           6.49           6.00           6.60           7.16           6.00
+    5     7.11           5.81           4.43           5.37           4.77           5.78           5.69           5.44           6.57           5.73           6.02           6.66           6.10           6.89           6.68           6.71           5.31           6.64           6.94           5.60           6.57           6.50           6.11           6.44           6.58           6.60           6.37           6.48           6.58           7.07           6.14
+    6     7.04           6.07           4.42           5.12           4.49           4.53           5.75           6.22           6.62           6.28           5.98           6.43           6.37           6.45           6.29           6.28           5.83           6.55           6.42           6.07           6.45           6.67           6.29           6.58           6.52           6.63           6.56           6.63           6.41           6.78           6.70
+    7     7.04           5.97           3.81           5.21           4.50           4.32           5.12           5.56           6.35           5.50           6.40           6.60           6.45           6.51           6.35           6.47           5.30           6.44           6.48           5.87           6.48           6.38           6.45           6.23           6.42           7.16           6.38           6.72           6.85           6.73           6.35
+    8     7.28           5.92           4.02           5.71           5.33           5.13           5.46           5.04           6.19           5.37           6.39           6.50           6.47           6.45           6.26           6.38           5.60           6.24           6.56           5.51           6.25           6.66           6.22           6.41           6.31           6.53           6.14           6.33           6.30           6.66           6.10
+    9     6.77           6.10           3.43           5.25           4.65           4.60           5.00           4.59           5.60           4.73           6.42           6.44           6.47           6.58           6.76           6.55           6.14           6.51           6.52           5.36           6.49           6.51           6.11           6.43           6.55           6.43           6.96           6.65           6.71           6.99           6.14
+   10     7.04           5.66           4.17           5.73           4.78           4.49           5.18           4.77           5.79           4.41           5.19           6.47           6.19           6.42           6.64           6.61           5.58           6.15           6.55           6.03           6.29           6.43           5.86           6.60           6.31           6.08           6.31           6.42           6.21           6.92           6.05
+   11     7.12           5.96           4.05           5.50           4.99           4.69           5.04           4.78           5.23           4.08           4.55           5.83           6.14           6.40           6.27           6.16           5.52           6.12           6.42           6.08           6.24           6.30           5.81           5.90           6.39           6.51           6.28           6.18           6.44           6.43           6.27
+   12     7.08           6.44           4.20           5.57           4.76           5.06           5.16           5.29           6.03           4.53           5.04           5.17           5.75           6.59           6.84           6.69           5.33           6.23           6.56           5.65           6.44           5.99           5.71           6.66           6.31           6.57           6.48           6.20           6.65           6.87           6.16
+   13     6.86           6.08           4.24           5.66           4.64           4.56           4.85           5.19           5.24           4.79           4.54           4.59           4.16           5.47           6.44           6.22           5.19           6.27           6.22           5.61           6.44           6.30           5.84           6.20           5.75           6.36           6.34           5.90           5.65           6.46           5.99
+   14     6.88           5.64           3.81           5.58           4.73           4.43           5.27           5.57           5.66           4.25           4.52           4.74           4.22           5.24           5.11           6.17           4.66           6.31           6.39           5.53           6.04           5.83           5.32           6.18           5.51           6.38           6.77           5.82           6.04           6.48           5.38
+   15     7.08           6.30           4.58           5.46           4.93           4.94           5.54           5.27           5.61           4.81           4.78           5.42           4.72           5.27           4.59           5.47           5.71           6.27           6.76           5.55           6.54           6.57           5.85           6.75           6.68           6.46           6.22           6.51           6.25           6.94           6.37
+   16     7.13           5.98           3.33           5.17           4.98           4.14           5.15           4.21           5.00           4.59           4.47           4.88           4.04           4.81           3.72           4.57           4.98           6.39           6.41           5.54           6.47           6.43           5.46           6.33           6.40           6.25           6.77           6.40           6.22           7.04           6.35
+   17     7.48           5.75           4.11           5.64           4.88           4.67           4.93           4.91           5.18           4.05           4.44           4.97           4.02           5.01           4.46           4.60           4.17           5.56           6.45           5.73           6.45           6.54           5.93           6.58           6.55           6.63           6.50           6.28           6.68           6.64           6.12
+   18     7.06           5.73           4.08           5.78           4.75           4.75           5.36           5.17           5.60           4.58           4.55           5.00           4.72           5.29           4.61           5.39           4.67           5.00           5.79           5.40           6.42           6.44           5.72           6.29           6.46           6.41           6.24           6.25           6.59           6.76           5.95
+   19     6.68           5.57           3.15           5.30           4.43           4.12           4.32           4.10           5.00           3.41           4.10           4.91           3.40           4.57           3.79           4.17           3.58           3.89           4.41           3.71           5.77           5.49           4.82           5.81           5.12           6.25           6.02           5.38           6.09           6.18           4.48
+   20     7.11           5.56           3.69           5.31           4.85           4.68           4.66           4.78           5.45           4.30           4.48           5.04           4.03           4.73           3.89           4.56           3.77           4.45           4.90           4.48           4.80           6.46           6.19           6.65           5.83           6.44           6.33           6.00           6.28           6.84           5.83
+   21     7.29           5.77           4.00           5.61           4.90           5.07           4.99           5.16           5.45           4.53           4.64           4.94           4.46           5.05           4.28           4.52           4.41           4.89           4.93           4.28           4.16           5.44           6.07           6.71           5.87           6.65           6.17           6.48           6.24           6.88           6.20
+   22     6.90           5.64           3.98           5.71           4.76           4.52           4.87           4.69           5.26           4.29           4.61           4.44           3.78           4.75           3.85           4.47           4.09           4.04           4.48           4.01           3.96           4.29           4.53           5.78           5.50           6.11           5.78           5.58           6.12           6.59           5.24
+   23     7.09           5.27           4.31           5.81           4.61           4.29           4.94           4.87           5.57           4.58           4.91           4.99           4.08           4.74           4.07           4.92           3.94           4.95           5.23           3.96           4.28           4.85           4.14           5.54           6.07           6.83           6.50           6.32           5.86           6.22           5.59
+   24     7.23           5.63           4.00           5.61           4.72           4.81           5.41           4.76           5.35           4.54           4.66           4.97           4.34           4.58           3.44           4.85           4.56           4.67           4.57           3.80           3.84           4.04           3.99           4.55           5.53           6.70           6.45           6.46           6.58           6.75           6.15
+   25     7.08           5.66           4.20           5.57           4.85           4.75           5.09           5.02           5.44           4.33           4.51           5.37           4.47           4.96           4.55           4.46           4.55           4.45           4.85           4.21           4.05           4.73           4.62           5.19           4.76           5.62           6.21           5.89           6.60           6.57           6.39
+   26     7.23           5.96           4.07           5.90           4.53           4.45           4.61           4.71           5.65           4.49           4.62           5.10           4.37           4.83           4.53           4.72           4.23           4.72           5.00           4.42           4.49           4.56           4.16           4.73           5.13           5.12           5.58           5.92           6.58           7.14           6.16
+   27     7.14           5.74           4.59           5.62           4.83           4.89           4.97           4.89           5.11           4.22           4.63           5.27           4.74           4.49           4.12           5.24           4.51           4.96           4.95           4.45           4.07           4.64           4.18           4.34           5.25           4.93           4.25           5.29           6.48           6.71           6.06
+   28     7.31           5.51           4.17           5.48           4.79           4.60           5.06           5.02           5.48           4.59           4.80           4.92           4.30           5.01           4.41           4.79           4.21           4.82           4.92           4.54           4.14           4.69           4.51           4.26           4.51           4.50           4.10           4.36           5.55           6.38           6.30
+   29     6.81           5.89           4.57           5.63           4.91           4.86           5.32           4.97           5.73           4.52           4.70           5.00           4.58           5.03           4.20           4.99           4.65           4.79           5.17           5.14           3.95           4.68           4.55           4.43           5.00           4.77           4.45           4.65           4.81           5.87           5.99
+   30     7.24           5.65           4.39           5.40           4.63           4.63           4.71           4.90           5.52           4.40           4.68           4.69           4.28           5.07           4.09           4.70           4.76           4.65           4.55           3.93           3.79           4.90           4.18           4.19           4.84           4.96           4.45           4.33           4.99           4.76           5.23
+
+
+
+Player 1 Payoff matrix:
+
+           0              1              2              3              4              5              6              7              8              9             10             11             12             13             14             15             16             17             18             19             20             21             22             23             24             25             26             27             28             29             30
+    0     1.74           7.24           6.05           7.08           6.92           7.11           7.04           7.04           7.28           6.77           7.04           7.12           7.08           6.86           6.88           7.08           7.13           7.48           7.06           6.68           7.11           7.29           6.90           7.09           7.23           7.08           7.23           7.14           7.31           6.81           7.24
+    1     2.86           5.53           6.04           6.01           6.33           5.81           6.07           5.97           5.92           6.10           5.66           5.96           6.44           6.08           5.64           6.30           5.98           5.75           5.73           5.57           5.56           5.77           5.64           5.27           5.63           5.66           5.96           5.74           5.51           5.89           5.65
+    2     2.02           4.04           3.24           3.55           3.75           4.43           4.42           3.81           4.02           3.43           4.17           4.05           4.20           4.24           3.81           4.58           3.33           4.11           4.08           3.15           3.69           4.00           3.98           4.31           4.00           4.20           4.07           4.59           4.17           4.57           4.39
+    3     2.90           5.54           6.30           5.51           5.92           5.37           5.12           5.21           5.71           5.25           5.73           5.50           5.57           5.66           5.58           5.46           5.17           5.64           5.78           5.30           5.31           5.61           5.71           5.81           5.61           5.57           5.90           5.62           5.48           5.63           5.40
+    4     3.33           5.21           5.76           5.75           5.18           4.77           4.49           4.50           5.33           4.65           4.78           4.99           4.76           4.64           4.73           4.93           4.98           4.88           4.75           4.43           4.85           4.90           4.76           4.61           4.72           4.85           4.53           4.83           4.79           4.91           4.63
+    5     3.00           5.15           5.11           5.87           5.78           5.78           4.53           4.32           5.13           4.60           4.49           4.69           5.06           4.56           4.43           4.94           4.14           4.67           4.75           4.12           4.68           5.07           4.52           4.29           4.81           4.75           4.45           4.89           4.60           4.86           4.63
+    6     2.98           5.27           5.88           5.76           5.85           5.69           5.75           5.12           5.46           5.00           5.18           5.04           5.16           4.85           5.27           5.54           5.15           4.93           5.36           4.32           4.66           4.99           4.87           4.94           5.41           5.09           4.61           4.97           5.06           5.32           4.71
+    7     2.66           5.45           4.67           5.02           5.94           5.44           6.22           5.56           5.04           4.59           4.77           4.78           5.29           5.19           5.57           5.27           4.21           4.91           5.17           4.10           4.78           5.16           4.69           4.87           4.76           5.02           4.71           4.89           5.02           4.97           4.90
+    8     3.11           5.43           6.50           5.22           6.80           6.57           6.62           6.35           6.19           5.60           5.79           5.23           6.03           5.24           5.66           5.61           5.00           5.18           5.60           5.00           5.45           5.45           5.26           5.57           5.35           5.44           5.65           5.11           5.48           5.73           5.52
+    9     3.16           5.27           5.04           5.26           5.46           5.73           6.28           5.50           5.37           4.73           4.41           4.08           4.53           4.79           4.25           4.81           4.59           4.05           4.58           3.41           4.30           4.53           4.29           4.58           4.54           4.33           4.49           4.22           4.59           4.52           4.40
+   10     2.86           5.13           5.57           5.44           5.83           6.02           5.98           6.40           6.39           6.42           5.19           4.55           5.04           4.54           4.52           4.78           4.47           4.44           4.55           4.10           4.48           4.64           4.61           4.91           4.66           4.51           4.62           4.63           4.80           4.70           4.68
+   11     3.27           5.55           5.97           5.86           6.49           6.66           6.43           6.60           6.50           6.44           6.47           5.83           5.17           4.59           4.74           5.42           4.88           4.97           5.00           4.91           5.04           4.94           4.44           4.99           4.97           5.37           5.10           5.27           4.92           5.00           4.69
+   12     3.30           5.56           5.95           5.23           5.59           6.10           6.37           6.45           6.47           6.47           6.19           6.14           5.75           4.16           4.22           4.72           4.04           4.02           4.72           3.40           4.03           4.46           3.78           4.08           4.34           4.47           4.37           4.74           4.30           4.58           4.28
+   13     3.28           5.39           6.17           6.10           6.31           6.89           6.45           6.51           6.45           6.58           6.42           6.40           6.59           5.47           5.24           5.27           4.81           5.01           5.29           4.57           4.73           5.05           4.75           4.74           4.58           4.96           4.83           4.49           5.01           5.03           5.07
+   14     3.26           5.72           6.16           5.07           6.33           6.68           6.29           6.35           6.26           6.76           6.64           6.27           6.84           6.44           5.11           4.59           3.72           4.46           4.61           3.79           3.89           4.28           3.85           4.07           3.44           4.55           4.53           4.12           4.41           4.20           4.09
+   15     2.91           5.04           6.35           5.81           6.06           6.71           6.28           6.47           6.38           6.55           6.61           6.16           6.69           6.22           6.17           5.47           4.57           4.60           5.39           4.17           4.56           4.52           4.47           4.92           4.85           4.46           4.72           5.24           4.79           4.99           4.70
+   16     3.07           5.47           4.54           5.15           5.69           5.31           5.83           5.30           5.60           6.14           5.58           5.52           5.33           5.19           4.66           5.71           4.98           4.17           4.67           3.58           3.77           4.41           4.09           3.94           4.56           4.55           4.23           4.51           4.21           4.65           4.76
+   17     2.88           5.70           5.70           5.38           5.97           6.64           6.55           6.44           6.24           6.51           6.15           6.12           6.23           6.27           6.31           6.27           6.39           5.56           5.00           3.89           4.45           4.89           4.04           4.95           4.67           4.45           4.72           4.96           4.82           4.79           4.65
+   18     3.04           5.59           5.63           5.84           5.72           6.94           6.42           6.48           6.56           6.52           6.55           6.42           6.56           6.22           6.39           6.76           6.41           6.45           5.79           4.41           4.90           4.93           4.48           5.23           4.57           4.85           5.00           4.95           4.92           5.17           4.55
+   19     3.15           5.12           4.41           4.99           5.70           5.60           6.07           5.87           5.51           5.36           6.03           6.08           5.65           5.61           5.53           5.55           5.54           5.73           5.40           3.71           4.48           4.28           4.01           3.96           3.80           4.21           4.42           4.45           4.54           5.14           3.93
+   20     3.50           5.45           6.17           5.06           6.07           6.57           6.45           6.48           6.25           6.49           6.29           6.24           6.44           6.44           6.04           6.54           6.47           6.45           6.42           5.77           4.80           4.16           3.96           4.28           3.84           4.05           4.49           4.07           4.14           3.95           3.79
+   21     3.17           5.62           5.80           5.17           6.29           6.50           6.67           6.38           6.66           6.51           6.43           6.30           5.99           6.30           5.83           6.57           6.43           6.54           6.44           5.49           6.46           5.44           4.29           4.85           4.04           4.73           4.56           4.64           4.69           4.68           4.90
+   22     3.17           5.28           5.93           5.24           5.55           6.11           6.29           6.45           6.22           6.11           5.86           5.81           5.71           5.84           5.32           5.85           5.46           5.93           5.72           4.82           6.19           6.07           4.53           4.14           3.99           4.62           4.16           4.18           4.51           4.55           4.18
+   23     3.32           5.05           6.27           5.60           6.35           6.44           6.58           6.23           6.41           6.43           6.60           5.90           6.66           6.20           6.18           6.75           6.33           6.58           6.29           5.81           6.65           6.71           5.78           5.54           4.55           5.19           4.73           4.34           4.26           4.43           4.19
+   24     3.53           5.65           5.47           5.09           6.21           6.58           6.52           6.42           6.31           6.55           6.31           6.39           6.31           5.75           5.51           6.68           6.40           6.55           6.46           5.12           5.83           5.87           5.50           6.07           5.53           4.76           5.13           5.25           4.51           5.00           4.84
+   25     3.21           5.76           5.89           5.38           6.64           6.60           6.63           7.16           6.53           6.43           6.08           6.51           6.57           6.36           6.38           6.46           6.25           6.63           6.41           6.25           6.44           6.65           6.11           6.83           6.70           5.62           5.12           4.93           4.50           4.77           4.96
+   26     2.92           5.50           6.40           5.71           6.49           6.37           6.56           6.38           6.14           6.96           6.31           6.28           6.48           6.34           6.77           6.22           6.77           6.50           6.24           6.02           6.33           6.17           5.78           6.50           6.45           6.21           5.58           4.25           4.10           4.45           4.45
+   27     3.13           5.48           6.35           5.40           6.00           6.48           6.63           6.72           6.33           6.65           6.42           6.18           6.20           5.90           5.82           6.51           6.40           6.28           6.25           5.38           6.00           6.48           5.58           6.32           6.46           5.89           5.92           5.29           4.36           4.65           4.33
+   28     3.01           5.25           6.19           5.52           6.60           6.58           6.41           6.85           6.30           6.71           6.21           6.44           6.65           5.65           6.04           6.25           6.22           6.68           6.59           6.09           6.28           6.24           6.12           5.86           6.58           6.60           6.58           6.48           5.55           4.81           4.99
+   29     3.08           5.18           6.51           5.50           7.16           7.07           6.78           6.73           6.66           6.99           6.92           6.43           6.87           6.46           6.48           6.94           7.04           6.64           6.76           6.18           6.84           6.88           6.59           6.22           6.75           6.57           7.14           6.71           6.38           5.87           4.76
+   30     3.07           5.60           5.57           5.32           6.00           6.14           6.70           6.35           6.10           6.14           6.05           6.27           6.16           5.99           5.38           6.37           6.35           6.12           5.95           4.48           5.83           6.20           5.24           5.59           6.15           6.39           6.16           6.06           6.30           5.99           5.23
+
+
+
+Social Welfare Sum Matrix:
+
+           0              1              2              3              4              5              6              7              8              9             10             11             12             13             14             15             16             17             18             19             20             21             22             23             24             25             26             27             28             29             30
+    0     3.48          10.10           8.07           9.98          10.25          10.12          10.02           9.70          10.40           9.93           9.90          10.39          10.38          10.14          10.14           9.98          10.20          10.36          10.09           9.83          10.61          10.46          10.07          10.41          10.75          10.29          10.15          10.27          10.33           9.89          10.31
+    1    10.10          11.06          10.08          11.55          11.54          10.96          11.34          11.41          11.35          11.37          10.79          11.52          12.00          11.48          11.36          11.34          11.45          11.45          11.32          10.69          11.01          11.39          10.92          10.33          11.27          11.42          11.47          11.22          10.76          11.07          11.26
+    2     8.07          10.08           6.49           9.85           9.52           9.53          10.30           8.48          10.53           8.47           9.74          10.02          10.15          10.41           9.96          10.93           7.87           9.80           9.71           7.56           9.87           9.80           9.90          10.58           9.46          10.08          10.47          10.95          10.36          11.08           9.95
+    3     9.98          11.55           9.85          11.02          11.67          11.25          10.89          10.23          10.93          10.51          11.17          11.36          10.79          11.76          10.65          11.26          10.32          11.02          11.63          10.29          10.37          10.78          10.95          11.41          10.70          10.94          11.61          11.02          10.99          11.13          10.72
+    4    10.25          11.54           9.52          11.67          10.36          10.55          10.34          10.44          12.13          10.11          10.60          11.48          10.35          10.95          11.06          11.00          10.67          10.85          10.47          10.13          10.92          11.19          10.31          10.96          10.94          11.49          11.02          10.83          11.39          12.07          10.63
+    5    10.12          10.96           9.53          11.25          10.55          11.56          10.22           9.76          11.70          10.33          10.51          11.35          11.15          11.45          11.12          11.65           9.45          11.31          11.69           9.72          11.25          11.57          10.63          10.73          11.39          11.34          10.82          11.38          11.18          11.93          10.76
+    6    10.02          11.34          10.30          10.89          10.34          10.22          11.50          11.35          12.08          11.28          11.16          11.47          11.54          11.31          11.56          11.83          10.98          11.48          11.78          10.38          11.11          11.66          11.16          11.52          11.93          11.72          11.17          11.60          11.47          12.09          11.42
+    7     9.70          11.41           8.48          10.23          10.44           9.76          11.35          11.11          11.39          10.09          11.17          11.38          11.75          11.71          11.92          11.74           9.51          11.35          11.65           9.97          11.26          11.55          11.14          11.10          11.19          12.19          11.09          11.61          11.87          11.69          11.25
+    8    10.40          11.35          10.53          10.93          12.13          11.70          12.08          11.39          12.38          10.97          12.18          11.73          12.50          11.70          11.92          11.99          10.61          11.42          12.16          10.51          11.70          12.11          11.47          11.97          11.66          11.97          11.79          11.44          11.78          12.39          11.62
+    9     9.93          11.37           8.47          10.51          10.11          10.33          11.28          10.09          10.97           9.46          10.83          10.52          11.00          11.37          11.01          11.36          10.72          10.56          11.10           8.77          10.80          11.05          10.39          11.01          11.08          10.76          11.45          10.87          11.30          11.51          10.54
+   10     9.90          10.79           9.74          11.17          10.60          10.51          11.16          11.17          12.18          10.83          10.38          11.02          11.23          10.96          11.16          11.40          10.05          10.59          11.10          10.12          10.77          11.07          10.47          11.52          10.97          10.59          10.93          11.05          11.01          11.61          10.73
+   11    10.39          11.52          10.02          11.36          11.48          11.35          11.47          11.38          11.73          10.52          11.02          11.66          11.31          10.98          11.01          11.58          10.40          11.09          11.42          10.99          11.28          11.23          10.25          10.89          11.36          11.88          11.39          11.45          11.37          11.42          10.95
+   12    10.38          12.00          10.15          10.79          10.35          11.15          11.54          11.75          12.50          11.00          11.23          11.31          11.49          10.75          11.06          11.41           9.37          10.24          11.28           9.05          10.47          10.45           9.50          10.74          10.64          11.04          10.85          10.95          10.94          11.45          10.44
+   13    10.14          11.48          10.41          11.76          10.95          11.45          11.31          11.71          11.70          11.37          10.96          10.98          10.75          10.93          11.68          11.48          10.01          11.28          11.51          10.18          11.17          11.34          10.58          10.94          10.33          11.32          11.16          10.39          10.66          11.50          11.07
+   14    10.14          11.36           9.96          10.65          11.06          11.12          11.56          11.92          11.92          11.01          11.16          11.01          11.06          11.68          10.22          10.76           8.38          10.77          11.00           9.32           9.93          10.11           9.17          10.25           8.96          10.93          11.29           9.94          10.45          10.68           9.48
+   15     9.98          11.34          10.93          11.26          11.00          11.65          11.83          11.74          11.99          11.36          11.40          11.58          11.41          11.48          10.76          10.95          10.28          10.86          12.14           9.72          11.10          11.09          10.31          11.67          11.53          10.92          10.94          11.75          11.04          11.93          11.06
+   16    10.20          11.45           7.87          10.32          10.67           9.45          10.98           9.51          10.61          10.72          10.05          10.40           9.37          10.01           8.38          10.28           9.97          10.56          11.09           9.12          10.24          10.84           9.55          10.27          10.96          10.80          11.00          10.91          10.43          11.69          11.11
+   17    10.36          11.45           9.80          11.02          10.85          11.31          11.48          11.35          11.42          10.56          10.59          11.09          10.24          11.28          10.77          10.86          10.56          11.12          11.45           9.62          10.90          11.43           9.97          11.54          11.22          11.08          11.22          11.23          11.50          11.42          10.76
+   18    10.09          11.32           9.71          11.63          10.47          11.69          11.78          11.65          12.16          11.10          11.10          11.42          11.28          11.51          11.00          12.14          11.09          11.45          11.58           9.81          11.32          11.36          10.20          11.52          11.04          11.26          11.24          11.20          11.51          11.93          10.50
+   19     9.83          10.69           7.56          10.29          10.13           9.72          10.38           9.97          10.51           8.77          10.12          10.99           9.05          10.18           9.32           9.72           9.12           9.62           9.81           7.42          10.25           9.78           8.83           9.77           8.91          10.46          10.44           9.84          10.63          11.32           8.41
+   20    10.61          11.01           9.87          10.37          10.92          11.25          11.11          11.26          11.70          10.80          10.77          11.28          10.47          11.17           9.93          11.10          10.24          10.90          11.32          10.25           9.61          10.62          10.15          10.92           9.67          10.50          10.83          10.08          10.42          10.79           9.62
+   21    10.46          11.39           9.80          10.78          11.19          11.57          11.66          11.55          12.11          11.05          11.07          11.23          10.45          11.34          10.11          11.09          10.84          11.43          11.36           9.78          10.62          10.88          10.36          11.56           9.92          11.38          10.73          11.12          10.93          11.56          11.10
+   22    10.07          10.92           9.90          10.95          10.31          10.63          11.16          11.14          11.47          10.39          10.47          10.25           9.50          10.58           9.17          10.31           9.55           9.97          10.20           8.83          10.15          10.36           9.05           9.92           9.49          10.73           9.94           9.77          10.62          11.14           9.42
+   23    10.41          10.33          10.58          11.41          10.96          10.73          11.52          11.10          11.97          11.01          11.52          10.89          10.74          10.94          10.25          11.67          10.27          11.54          11.52           9.77          10.92          11.56           9.92          11.07          10.62          12.02          11.23          10.67          10.12          10.65           9.77
+   24    10.75          11.27           9.46          10.70          10.94          11.39          11.93          11.19          11.66          11.08          10.97          11.36          10.64          10.33           8.96          11.53          10.96          11.22          11.04           8.91           9.67           9.92           9.49          10.62          11.06          11.46          11.59          11.70          11.09          11.75          10.98
+   25    10.29          11.42          10.08          10.94          11.49          11.34          11.72          12.19          11.97          10.76          10.59          11.88          11.04          11.32          10.93          10.92          10.80          11.08          11.26          10.46          10.50          11.38          10.73          12.02          11.46          11.25          11.33          10.83          11.10          11.34          11.34
+   26    10.15          11.47          10.47          11.61          11.02          10.82          11.17          11.09          11.79          11.45          10.93          11.39          10.85          11.16          11.29          10.94          11.00          11.22          11.24          10.44          10.83          10.73           9.94          11.23          11.59          11.33          11.17          10.17          10.68          11.59          10.61
+   27    10.27          11.22          10.95          11.02          10.83          11.38          11.60          11.61          11.44          10.87          11.05          11.45          10.95          10.39           9.94          11.75          10.91          11.23          11.20           9.84          10.08          11.12           9.77          10.67          11.70          10.83          10.17          10.59          10.84          11.36          10.39
+   28    10.33          10.76          10.36          10.99          11.39          11.18          11.47          11.87          11.78          11.30          11.01          11.37          10.94          10.66          10.45          11.04          10.43          11.50          11.51          10.63          10.42          10.93          10.62          10.12          11.09          11.10          10.68          10.84          11.09          11.19          11.29
+   29     9.89          11.07          11.08          11.13          12.07          11.93          12.09          11.69          12.39          11.51          11.61          11.42          11.45          11.50          10.68          11.93          11.69          11.42          11.93          11.32          10.79          11.56          11.14          10.65          11.75          11.34          11.59          11.36          11.19          11.74          10.76
+   30    10.31          11.26           9.95          10.72          10.63          10.76          11.42          11.25          11.62          10.54          10.73          10.95          10.44          11.07           9.48          11.06          11.11          10.76          10.50           8.41           9.62          11.10           9.42           9.77          10.98          11.34          10.61          10.39          11.29          10.76          10.47
+
+
+
+Meta-strategy probabilities:
+  Player 0: 0.0010 0.0010 0.3609 0.0147 0.4018 0.0182 0.0010 0.0010 0.1784 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010
+  Player 1: 0.0010 0.0010 0.3609 0.0147 0.4018 0.0182 0.0010 0.0010 0.1784 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010 0.0010
+NEW LAMBDA 0.001
+
+PEx2PSRO completed in 1312.1s (21.9 min)

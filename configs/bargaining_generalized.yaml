@@ -57,6 +57,8 @@ rrd:
 
 buffer:
   welfare_top_n: 100000          # Table 2: Max Trajectory Buffer = 100,000
+  max_buffer_size: 100000        # Hard cap on stored trajectories
+  bc_top_n: 50000                # Reference uses n_top_trajectories // num_players for symmetric
   criterion: ex2psro
 
 seed: 1

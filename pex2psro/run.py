@@ -154,6 +154,7 @@ def run(cfg: PEx2Config):
         welfare_buffer_size=cfg.buffer.welfare_top_n,
         max_buffer_size=cfg.buffer.max_buffer_size,
         welfare_criterion=cfg.buffer.criterion,
+        bc_top_n=cfg.buffer.bc_top_n,
     )
 
     # Create initial agents (uniform random)
@@ -215,6 +216,21 @@ def run(cfg: PEx2Config):
     print("\nPEx2PSRO completed in {:.1f}s ({:.1f} min)".format(
         total_time, total_time / 60))
 
+    # Results are captured via the log file tee (see main())
+
+
+class _Tee:
+    """Write to both stdout and a file."""
+    def __init__(self, file, stream):
+        self.file = file
+        self.stream = stream
+    def write(self, data):
+        self.stream.write(data)
+        self.file.write(data)
+    def flush(self):
+        self.stream.flush()
+        self.file.flush()
+
 
 def main():
     parser = argparse.ArgumentParser("PEx2PSRO")
@@ -222,7 +238,22 @@ def main():
                         help="Path to YAML config file")
     args = parser.parse_args()
     cfg = load_config(args.config)
-    run(cfg)
+
+    # Tee all output to a log file
+    save_dir = cfg.save_path
+    os.makedirs(save_dir, exist_ok=True)
+    from datetime import datetime
+    log_name = "output_{}.log".format(datetime.now().strftime("%m%d_%H%M"))
+    log_path = os.path.join(save_dir, log_name)
+    with open(log_path, "w") as log_file:
+        tee = _Tee(log_file, sys.stdout)
+        old_stdout = sys.stdout
+        sys.stdout = tee
+        try:
+            run(cfg)
+        finally:
+            sys.stdout = old_stdout
+    print("Log saved to {}".format(log_path))
 
 
 if __name__ == "__main__":

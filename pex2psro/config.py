@@ -77,8 +77,9 @@ class RRDConfig:
 
 @dataclass
 class BufferConfig:
-    welfare_top_n: int = 1000          # Top-N for BC training
+    welfare_top_n: int = 1000          # Top-N trajectories for BC training
     max_buffer_size: int = 100000      # Hard cap on stored trajectories
+    bc_top_n: int = 0                  # If >0, BC uses this many (overrides welfare_top_n)
     criterion: str = "ex2psro"         # "ex2psro" = min(returns), "max_welfare" = sum
 
 

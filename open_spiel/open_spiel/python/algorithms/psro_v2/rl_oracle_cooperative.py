@@ -33,6 +33,7 @@ class RLOracleCooperative(rl_oracle.RLOracle):
                  welfare_buffer_size=1000,
                  max_buffer_size=100000,
                  welfare_criterion="ex2psro",
+                 bc_top_n=0,
                  **kwargs):
         self._env = env
         self._is_turn_based = env.is_turn_based
@@ -60,6 +61,9 @@ class RLOracleCooperative(rl_oracle.RLOracle):
         self._welfare_buffer = WelfareBuffer(
             top_n=welfare_buffer_size, criterion=welfare_criterion,
             max_buffer_size=max_buffer_size)
+        # bc_top_n: how many top trajectories to use for BC training
+        # 0 = use welfare_top_n (entire buffer)
+        self._bc_top_n = bc_top_n if bc_top_n > 0 else welfare_buffer_size
 
         self._most_recent_br_policies = None
         self.pure_best_response_returns = []
@@ -105,7 +109,7 @@ class RLOracleCooperative(rl_oracle.RLOracle):
         if num_policies_total > 1 and self._welfare_buffer.size > 0:
             print("\nStep 1: Training BC exploration policy on welfare buffer "
                   "({} trajectories, top-{} for BC)...".format(
-                      self._welfare_buffer.size, self._welfare_buffer.top_n))
+                      self._welfare_buffer.size, self._bc_top_n))
             start = time.time()
             new_policies = self.tune_consensus_policies(
                 new_policies, is_symmetric)
@@ -249,8 +253,8 @@ class RLOracleCooperative(rl_oracle.RLOracle):
     # =====================================================================
 
     def tune_consensus_policies(self, consensus_policies, symmetric):
-        """Train BC policies on welfare buffer data."""
-        data = self._welfare_buffer.get_obs_action_pairs()
+        """Train BC policies on welfare buffer data (top bc_top_n trajectories)."""
+        data = self._welfare_buffer.get_obs_action_pairs(n=self._bc_top_n)
         if len(data["obs"]) == 0:
             print("  Welfare buffer empty, skipping BC training.")
             return consensus_policies

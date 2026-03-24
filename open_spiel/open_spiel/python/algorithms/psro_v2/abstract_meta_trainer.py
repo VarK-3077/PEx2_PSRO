@@ -58,6 +58,8 @@ def get_time_step(state, use_observation):
           else state.information_state_tensor(player_id))
 
     observations["current_player"] = state.current_player()
+    observations["legal_actions"] = [
+        state.legal_actions(p) for p in range(state.num_players())]
 
     # For gym environments
     if hasattr(state, "last_info"):
