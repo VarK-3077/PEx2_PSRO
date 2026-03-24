@@ -29,15 +29,16 @@ def display_meta_game(meta_game):
   """ Good way of visualizing meta games """
   num_players = len(meta_game)
 
-  num_policies = meta_game[0].shape[0]
-  form = '    {:5.2f}      ' * num_policies
-  top_form = '    {:5}      ' * num_policies
+  num_rows = meta_game[0].shape[0]
+  num_cols = meta_game[0].shape[1] if meta_game[0].ndim > 1 else num_rows
+  num_policies = num_cols  # for column headers
+  form = '    {:5.2f}      ' * num_cols
+  top_form = '    {:5}      ' * num_cols
   print('\n Metagame display:')
   for i in range(num_players):
     print("Player {} Payoff matrix: \n".format(i))
     curr_player_utilities = meta_game[i]
-    assert curr_player_utilities.shape[0] == curr_player_utilities.shape[1]
-    print('   ' + top_form.format(*range(num_policies)))
+    print('   ' + top_form.format(*range(num_cols)))
     for j, row in enumerate(curr_player_utilities):
       print('{:5}'.format(j) + form.format(*row))
     print("\n \n")

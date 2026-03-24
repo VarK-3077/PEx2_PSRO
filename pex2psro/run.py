@@ -50,14 +50,16 @@ def run(cfg: PEx2Config):
         pass
 
     # Register JAX-native envs for vectorized training
+    from functools import partial
     from pex2psro.envs.naive_mdp_jax import NaiveMDPEnv
     from pex2psro.envs.bargaining_jax import BargainingEnv
+    use_info = cfg.game.obs_type == "information_state"
     rl_oracle_cooperative.RLOracleCooperative.register_jax_env(
         "naive_mdp", NaiveMDPEnv)
     rl_oracle_cooperative.RLOracleCooperative.register_jax_env(
-        "bargaining_generalized", BargainingEnv)
+        "bargaining_generalized", partial(BargainingEnv, use_info_state=use_info))
     rl_oracle_cooperative.RLOracleCooperative.register_jax_env(
-        "bargaining", BargainingEnv)
+        "bargaining", partial(BargainingEnv, use_info_state=use_info))
 
     # Load game natively via pyspiel
     game = pyspiel.load_game(cfg.game.name, cfg.game.params)
@@ -76,8 +78,8 @@ def run(cfg: PEx2Config):
         _jax_env = jax_env_class()
         game_obs_dim = _jax_env.observation_space().shape[0]
         num_actions = _jax_env.num_actions
-        # SAC trains on [legal_mask, game_obs] via SingleAgentWrapper
-        state_representation_size = num_actions + game_obs_dim
+        # BC/Imitation uses raw game obs; SAC adds mask prefix via SingleAgentWrapper
+        state_representation_size = game_obs_dim
     else:
         state_representation_size = env.observation_spec()["info_state"][0]
         num_actions = env.action_spec()["num_actions"]
@@ -155,6 +157,9 @@ def run(cfg: PEx2Config):
         max_buffer_size=cfg.buffer.max_buffer_size,
         welfare_criterion=cfg.buffer.criterion,
         bc_top_n=cfg.buffer.bc_top_n,
+        normalize_method=cfg.buffer.normalize_method,
+        welfare_weighted_bc=cfg.buffer.welfare_weighted_bc,
+        joint_buffer=cfg.buffer.joint_buffer,
     )
 
     # Create initial agents (uniform random)
@@ -216,7 +221,18 @@ def run(cfg: PEx2Config):
     print("\nPEx2PSRO completed in {:.1f}s ({:.1f} min)".format(
         total_time, total_time / 60))
 
-    # Results are captured via the log file tee (see main())
+    # Compute and display equilibrium welfare
+    meta_game = solver.get_meta_game()
+    meta_probabilities = solver.get_meta_strategies()
+    welfare = sum(meta_game)
+    if cfg.game.symmetric:
+        sigma = np.array(meta_probabilities[0])
+        eq_welfare = sigma @ welfare @ sigma
+    else:
+        sigma_0 = np.array(meta_probabilities[0])
+        sigma_1 = np.array(meta_probabilities[1])
+        eq_welfare = sigma_0 @ welfare @ sigma_1
+    print("\nEquilibrium Social Welfare: {:.2f}".format(eq_welfare))
 
 
 class _Tee:

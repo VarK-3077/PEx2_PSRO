@@ -29,6 +29,7 @@ def openspiel_to_buffer_format(trajectories, actions, returns, num_players,
     for traj, acts, rets in zip(trajectories, actions, returns):
         obs_list = []
         act_list = []
+        player_id_list = []
 
         for t in range(len(traj) - 1):  # exclude terminal timestep
             timestep = traj[t]
@@ -57,6 +58,8 @@ def openspiel_to_buffer_format(trajectories, actions, returns, num_players,
             else:
                 obs_list.append(info_state)
 
+            player_id_list.append(player)
+
             # Actions can be [action] (turn-based) or [a0, a1, ...] (simultaneous)
             act = acts[t]
             if isinstance(act, (list, tuple)):
@@ -68,11 +71,13 @@ def openspiel_to_buffer_format(trajectories, actions, returns, num_players,
             buf_trajs.append({
                 "obs": np.array(obs_list, dtype=np.float32),
                 "actions": np.array(act_list, dtype=np.int64),
+                "player_ids": np.array(player_id_list, dtype=np.int32),
             })
         else:
             buf_trajs.append({
                 "obs": np.zeros((0, 1), dtype=np.float32),
                 "actions": np.zeros(0, dtype=np.int64),
+                "player_ids": np.zeros(0, dtype=np.int32),
             })
 
         buf_returns.append(np.array(rets, dtype=np.float64))

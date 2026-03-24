@@ -183,7 +183,8 @@ class SACKL(SAC):
         return ts, minibatch
 
 
-def _extract_trajectories(ts, num_envs, obs_dim, max_steps_per_ep=20):
+def _extract_trajectories(ts, num_envs, obs_dim, max_steps_per_ep=20,
+                          training_player=None):
     """Reconstruct per-episode trajectories from stored training transitions.
 
     Returns list of (obs_array, action_array, ret0, ret1) per completed episode.
@@ -224,10 +225,15 @@ def _extract_trajectories(ts, num_envs, obs_dim, max_steps_per_ep=20):
             if ep_end - ep_start < 1:
                 ep_start = ep_end
                 continue
-            trajectories.append({
+            ep_len = ep_end - ep_start
+            traj_dict = {
                 "obs": env_obs[ep_start:ep_end],
                 "actions": env_act[ep_start:ep_end].astype(np.int64),
-            })
+            }
+            if training_player is not None:
+                traj_dict["player_ids"] = np.full(
+                    ep_len, training_player, dtype=np.int32)
+            trajectories.append(traj_dict)
             returns.append(np.array([env_ret0[di], env_ret1[di]]))
             ep_start = ep_end
 
@@ -324,7 +330,9 @@ def train_sac_kl_rejax(
     weights = jax_to_pytorch(ts.actor_ts.params)
 
     # Extract training trajectories from stored data (no separate eval needed)
-    trajectories, returns = _extract_trajectories(ts, num_envs, obs_dim)
+    tp = int(sa_params.training_player)
+    trajectories, returns = _extract_trajectories(
+        ts, num_envs, obs_dim, training_player=tp)
     print(f"  Extracted {len(trajectories)} training episodes for welfare buffer")
 
     return {

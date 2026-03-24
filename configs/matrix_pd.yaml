@@ -1,0 +1,73 @@
+# Prisoner's Dilemma — one-shot simultaneous game
+# Payoff matrix: C,C=(5,5) C,D=(0,10) D,C=(10,0) D,D=(1,1)
+# Nash: (D,D) welfare=2. Cooperative: (C,C) welfare=10.
+# Perfect test: can Ex²PSRO find cooperation?
+#
+# NOTE: No JAX env → uses sequential SAC path (OpenSpielSACEnv).
+# Only 2 actions (always legal), so no masking issues.
+# Set symmetric: false to exercise the asymmetric pipeline.
+
+game:
+  name: matrix_pd
+  params: {}
+  n_players: 2
+  symmetric: false             # Test asymmetric code path
+  obs_type: observation        # 1-dim (trivial)
+
+sac:
+  hidden_sizes: [32, 32]       # Tiny game, tiny network
+  actor_lr: 3.0e-4
+  critic_lr: 3.0e-4
+  lr: 3.0e-4
+  gamma: 0.99
+  tau: 0.005
+  alpha: 0.1
+  batch_size: 32
+  buffer_size: 5000
+  total_steps: 5000            # One-shot game — converges fast
+  warmup_steps: 500
+  update_every: 1
+  num_envs: 16
+  num_eval_trajs: 200
+  log_interval: 1000
+
+consensus:
+  enabled: true
+  bc_lr: 3.0e-4
+  bc_epochs: 50
+  bc_batch_size: 64
+  bc_min_entropy: 0.01         # Tiny action space (2 actions) — loss is naturally low
+  hidden_size: 32
+  n_hidden: 2
+  policy_constraint: 0.01      # Higher β for a simple game — stronger cooperation push
+  policy_constraint_steps: 10  # Anneal over fewer iterations
+  exploration_type: Ex2PSRO
+  clear_trajectories: false
+
+psro:
+  iterations: 15               # Small game converges fast
+  sims_per_entry: 500          # Game is instant — more sims for accurate payoff estimates
+  training_steps: 5000
+  meta_strategy: prd_collab
+  number_policies_selected: 1
+  prd_iterations: 50000
+  prd_gamma: 0.001
+
+rrd:
+  lambda_init: 0.5             # Higher λ — small game needs less exploration
+  lambda_final: 0.0
+  explore_init: 0.0
+  explore_final: 0.0
+  anneal_steps: 10
+
+buffer:
+  welfare_top_n: 1000
+  max_buffer_size: 5000
+  bc_top_n: 500
+  criterion: ex2psro
+  normalize_method: none       # Symmetric payoffs, no normalization needed
+  welfare_weighted_bc: false
+  joint_buffer: true           # Shared buffer (test with false for baseline)
+
+seed: 1
+save_path: ./results/matrix_pd

@@ -51,6 +51,13 @@ OBS_DIM = (1 + (DEFAULT_MAX_TURNS + 1) +
            NUM_ITEM_TYPES * (POOL_MAX_NUM_ITEMS + 1))
 assert OBS_DIM == 93
 
+# Information state tensor: 1 + 11 + 3*8 + 3*11 + max_turns*3*8 = 309
+INFO_STATE_DIM = (1 + (DEFAULT_MAX_TURNS + 1) +
+                  NUM_ITEM_TYPES * (POOL_MAX_NUM_ITEMS + 1) +
+                  NUM_ITEM_TYPES * (TOTAL_VALUE_ALL_ITEMS + 1) +
+                  DEFAULT_MAX_TURNS * NUM_ITEM_TYPES * (POOL_MAX_NUM_ITEMS + 1))
+assert INFO_STATE_DIM == 309
+
 # Default instances from C++ kDefaultInstancesString (bargaining.h:72-92)
 # 20 instances: 10 base × 2 symmetric (player values swapped in each pair)
 # Format: (pool, p0_values, p1_values)
@@ -127,9 +134,14 @@ def _cumulative_onehot(value, max_size):
 class BargainingEnv(Environment[BargainingState, BargainingParams]):
     """JAX-native 2-player Bargaining game matching C++ OpenSpiel implementation.
 
-    Observation: 93-dim tensor with cumulative one-hot encoding.
+    Supports both observation (93-dim, last offer) and information_state
+    (309-dim, full offer history) modes.
     Actions: 120 offers + 1 accept = 121 total.
     """
+
+    def __init__(self, use_info_state=False):
+        super().__init__()
+        self._use_info_state = use_info_state
 
     @property
     def default_params(self) -> BargainingParams:
@@ -265,20 +277,21 @@ class BargainingEnv(Environment[BargainingState, BargainingParams]):
         return obs, state
 
     def get_obs(self, state, params=None, key=None):
-        """93-dim observation tensor with cumulative one-hot encoding.
+        """Return observation for curr_player.
 
-        Matches C++ ObservationTensor (bargaining.cc:189-242).
-        Returns observation for curr_player.
+        93-dim (observation) or 309-dim (information_state) depending on mode.
         """
-        obs = jnp.zeros(OBS_DIM, dtype=jnp.float32)
-        offset = 0
+        if self._use_info_state:
+            return self._get_info_state(state)
+        return self._get_observation(state)
 
+    def _get_obs_common(self, state, obs, offset):
+        """Encode the shared prefix: agreement, offer count, pool, values."""
         # 1. Agreement reached? (1 element)
         obs = obs.at[offset].set(state.agreement_reached.astype(jnp.float32))
         offset += 1
 
-        # 2. Offer count — C++ line 210: values[offers_.size()] = 1
-        # NOTE: C++ uses ABSOLUTE index (not offset-relative), matching C++ behavior
+        # 2. Offer count — C++ uses ABSOLUTE index
         obs = obs.at[state.num_offers].set(1.0)
         offset += DEFAULT_MAX_TURNS + 1  # 11
 
@@ -297,18 +310,45 @@ class BargainingEnv(Environment[BargainingState, BargainingParams]):
             obs = obs.at[offset:offset + TOTAL_VALUE_ALL_ITEMS + 1].set(cum)
             offset += TOTAL_VALUE_ALL_ITEMS + 1
 
+        return obs, offset
+
+    def _get_observation(self, state):
+        """93-dim observation: shared prefix + last offer only."""
+        obs = jnp.zeros(OBS_DIM, dtype=jnp.float32)
+        obs, offset = self._get_obs_common(state, obs, 0)
+
         # 5. Last offer — cumulative one-hot per item (3 × 8)
-        # Only if there's at least one offer (C++ lines 230-238)
         has_offers = state.num_offers > 0
         last_offer_idx = jnp.maximum(state.num_offers - 1, 0)
         last_offer = state.offers[last_offer_idx]
         for i in range(NUM_ITEM_TYPES):
             cum = _cumulative_onehot(
                 last_offer[i], POOL_MAX_NUM_ITEMS + 1)
-            # Zero out if no offers yet
             cum = jnp.where(has_offers, cum, jnp.zeros_like(cum))
             obs = obs.at[offset:offset + POOL_MAX_NUM_ITEMS + 1].set(cum)
             offset += POOL_MAX_NUM_ITEMS + 1
+
+        return obs
+
+    def _get_info_state(self, state):
+        """309-dim information state: shared prefix + ALL offers history.
+
+        Matches C++ InformationStateTensor (bargaining.cc:244-299).
+        """
+        obs = jnp.zeros(INFO_STATE_DIM, dtype=jnp.float32)
+        obs, offset = self._get_obs_common(state, obs, 0)
+
+        # 5. All offers — cumulative one-hot per item per turn
+        #    (max_turns × 3 × 8 = 240)
+        for k in range(DEFAULT_MAX_TURNS):
+            has_offer = k < state.num_offers
+            offer = state.offers[k]
+            for i in range(NUM_ITEM_TYPES):
+                cum = _cumulative_onehot(
+                    offer[i], POOL_MAX_NUM_ITEMS + 1)
+                cum = jnp.where(has_offer, cum, jnp.zeros_like(cum))
+                obs = obs.at[offset:offset + POOL_MAX_NUM_ITEMS + 1].set(cum)
+                offset += POOL_MAX_NUM_ITEMS + 1
 
         return obs
 
@@ -344,9 +384,10 @@ class BargainingEnv(Environment[BargainingState, BargainingParams]):
         return spaces.Discrete(NUM_ACTIONS)
 
     def observation_space(self, params=None):
+        dim = INFO_STATE_DIM if self._use_info_state else OBS_DIM
         return spaces.Box(
             low=0.0, high=1.0,
-            shape=(OBS_DIM,),
+            shape=(dim,),
             dtype=jnp.float32)
 
     def state_space(self, params=None):

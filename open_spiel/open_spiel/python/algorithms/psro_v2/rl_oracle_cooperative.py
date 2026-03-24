@@ -34,6 +34,9 @@ class RLOracleCooperative(rl_oracle.RLOracle):
                  max_buffer_size=100000,
                  welfare_criterion="ex2psro",
                  bc_top_n=0,
+                 normalize_method="none",
+                 welfare_weighted_bc=False,
+                 joint_buffer=True,
                  **kwargs):
         self._env = env
         self._is_turn_based = env.is_turn_based
@@ -57,12 +60,31 @@ class RLOracleCooperative(rl_oracle.RLOracle):
         self._sac_config = sac_config or {}
         self._obs_type = consensus_kwargs.get("obs_type", "observation")
 
-        # GPU welfare buffer
-        self._welfare_buffer = WelfareBuffer(
-            top_n=welfare_buffer_size, criterion=welfare_criterion,
-            max_buffer_size=max_buffer_size)
+        # Welfare buffer(s)
+        is_symmetric = consensus_kwargs.get("symmetric", True)
+        self._joint_buffer = joint_buffer or is_symmetric
+        num_players = consensus_kwargs.get("num_players", 2)
+
+        if self._joint_buffer:
+            # Single shared buffer (symmetric default + our asymmetric approach)
+            self._welfare_buffer = WelfareBuffer(
+                top_n=welfare_buffer_size, criterion=welfare_criterion,
+                max_buffer_size=max_buffer_size,
+                normalize_method=normalize_method,
+                num_players=num_players,
+                welfare_weighted=welfare_weighted_bc)
+            self._per_player_buffers = None
+        else:
+            # Author's baseline: separate buffer per player
+            self._welfare_buffer = None
+            self._per_player_buffers = [
+                WelfareBuffer(
+                    top_n=welfare_buffer_size,
+                    criterion=welfare_criterion,
+                    max_buffer_size=max_buffer_size // num_players)
+                for _ in range(num_players)]
+
         # bc_top_n: how many top trajectories to use for BC training
-        # 0 = use welfare_top_n (entire buffer)
         self._bc_top_n = bc_top_n if bc_top_n > 0 else welfare_buffer_size
 
         self._most_recent_br_policies = None
@@ -106,10 +128,11 @@ class RLOracleCooperative(rl_oracle.RLOracle):
             num_policies_total)
 
         # --- Step 1: Train BC exploration policy π_ex on welfare buffer ---
-        if num_policies_total > 1 and self._welfare_buffer.size > 0:
+        buf_size = self._get_buffer_size()
+        if num_policies_total > 1 and buf_size > 0:
             print("\nStep 1: Training BC exploration policy on welfare buffer "
                   "({} trajectories, top-{} for BC)...".format(
-                      self._welfare_buffer.size, self._bc_top_n))
+                      buf_size, self._bc_top_n))
             start = time.time()
             new_policies = self.tune_consensus_policies(
                 new_policies, is_symmetric)
@@ -204,12 +227,16 @@ class RLOracleCooperative(rl_oracle.RLOracle):
 
             # Feed trajectories to welfare buffer
             if result["trajectories"]:
-                self._welfare_buffer.add(
-                    result["trajectories"], result["returns"])
+                if self._per_player_buffers:
+                    self._per_player_buffers[player].add(
+                        result["trajectories"], result["returns"])
+                else:
+                    self._welfare_buffer.add(
+                        result["trajectories"], result["returns"])
                 print("  Added {} SAC trajectories to welfare buffer "
                       "(size={})".format(
                           len(result["trajectories"]),
-                          self._welfare_buffer.size))
+                          self._get_buffer_size()))
 
         print("SAC training took {:.1f}s.".format(time.time() - start))
 
@@ -229,6 +256,18 @@ class RLOracleCooperative(rl_oracle.RLOracle):
     # Welfare buffer management
     # =====================================================================
 
+    def _get_active_buffer(self, player=None):
+        """Return the appropriate buffer for a player (or shared buffer)."""
+        if self._per_player_buffers and player is not None:
+            return self._per_player_buffers[player]
+        return self._welfare_buffer
+
+    def _get_buffer_size(self):
+        """Total trajectory count across all buffers."""
+        if self._per_player_buffers:
+            return sum(b.size for b in self._per_player_buffers)
+        return self._welfare_buffer.size if self._welfare_buffer else 0
+
     def update_trajectories(self, training_parameters, trajectories, actions,
                             returns):
         """Add simulation trajectories to welfare buffer (called by PSROSolver)."""
@@ -239,14 +278,29 @@ class RLOracleCooperative(rl_oracle.RLOracle):
         buf_trajs, buf_returns = openspiel_to_buffer_format(
             trajectories, actions, returns, self.num_players, is_symmetric,
             num_actions=num_actions)
-        prev_size = self._welfare_buffer.size
-        self._welfare_buffer.add(buf_trajs, buf_returns)
+
+        prev_size = self._get_buffer_size()
+
+        if self._per_player_buffers:
+            # Separate buffers: route each trajectory to the acting player's buffer
+            for traj, ret in zip(buf_trajs, buf_returns):
+                pids = traj.get("player_ids")
+                if pids is not None and len(pids) > 0:
+                    # Route to the most frequent player in this trajectory
+                    player = int(np.bincount(pids).argmax())
+                else:
+                    player = 0
+                self._per_player_buffers[player].add([traj], [ret])
+        else:
+            self._welfare_buffer.add(buf_trajs, buf_returns)
+
         if buf_trajs:
+            new_size = self._get_buffer_size()
+            buf = self._get_active_buffer(0)
+            top = buf.welfare_scores[0] if buf.welfare_scores else 0
             print("  Game table → welfare buffer: +{} trajs (buffer: {} → {}, "
                   "top score: {:.2f})".format(
-                      len(buf_trajs), prev_size, self._welfare_buffer.size,
-                      self._welfare_buffer.welfare_scores[0]
-                      if self._welfare_buffer.welfare_scores else 0))
+                      len(buf_trajs), prev_size, new_size, top))
 
     # =====================================================================
     # Consensus (BC) training
@@ -254,16 +308,26 @@ class RLOracleCooperative(rl_oracle.RLOracle):
 
     def tune_consensus_policies(self, consensus_policies, symmetric):
         """Train BC policies on welfare buffer data (top bc_top_n trajectories)."""
-        data = self._welfare_buffer.get_obs_action_pairs(n=self._bc_top_n)
-        if len(data["obs"]) == 0:
-            print("  Welfare buffer empty, skipping BC training.")
-            return consensus_policies
-
         player_list = [0] if symmetric else list(range(self.num_players))
         for player in player_list:
+            if self._per_player_buffers:
+                # Author's baseline: each player's BC from their own buffer
+                data = self._per_player_buffers[player].get_obs_action_pairs(
+                    n=self._bc_top_n)
+            else:
+                # Shared buffer: filter by player for asymmetric, all for symmetric
+                pid = None if symmetric else player
+                data = self._welfare_buffer.get_obs_action_pairs(
+                    n=self._bc_top_n, player_id=pid)
+
+            if len(data["obs"]) == 0:
+                print("  No data for player {}, skipping BC.".format(player))
+                continue
+
             policy = consensus_policies[player][0]._policy
             policy._replay_buffer.reset()
-            policy.add_batch(data["obs"], data["act"])
+            policy.add_batch(data["obs"], data["act"],
+                             weights=data.get("weights"))
             print("  Training Player {}'s BC policy on {} transitions".format(
                 player, len(data["obs"])))
             policy.learn()

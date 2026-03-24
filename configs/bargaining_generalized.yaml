@@ -7,7 +7,7 @@ game:
     discount: 0.99               # γ = .99
   n_players: 2
   symmetric: true
-  obs_type: observation            # JAX env produces 93-dim observation tensors
+  obs_type: observation              # 93-dim last offer only (testing lower beta)
 
 sac:
   hidden_sizes: [100, 100]       # Table 2: depth=2, W=100
@@ -31,10 +31,10 @@ consensus:
   bc_lr: 3.0e-4                  # Table 2: BC Learning Rate
   bc_epochs: 50                  # Table 2: BC Epochs
   bc_batch_size: 256             # Table 2: BC Batch Size
-  bc_min_entropy: 0.8            # Table 2: BC Entropy Threshold
+  bc_min_entropy: 0.4            # Table 2: BC Entropy Threshold
   hidden_size: 100               # Table 2: BC Network Width = Match Network = 100
   n_hidden: 2                    # Table 2: BC Network Depth
-  policy_constraint: 0.000333      # Table 5: β_init = 3e-4 for Bargaining γ=.99 beta
+  policy_constraint: 0 #0.000333      # Table 5: β_init = 3e-4 for Bargaining γ=.99 beta
   policy_constraint_steps: 25    # Section 5.2: S_β = 25
   exploration_type: Ex2PSRO
   clear_trajectories: false

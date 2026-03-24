@@ -34,7 +34,7 @@ from open_spiel.python.algorithms.psro_v2 import utils
 
 Transition = collections.namedtuple(
     "Transition",
-    "info_state action reward ret")
+    "info_state action reward ret weight")
 
 ILLEGAL_ACTION_LOGITS_PENALTY = -1e9
 
@@ -305,7 +305,8 @@ class Imitation(rl_agent.AbstractAgent):
             store_action = int(self._calculate_joint_action_index(
                 np.array(prev_action).reshape(1, -1))[0][0])
             transition = Transition(
-                info_state=o, action=store_action, reward=r, ret=ret)
+                info_state=o, action=store_action, reward=r, ret=ret,
+                weight=1.0)
             self._replay_buffer.add(transition)
         else:
             player_list = ([i for i in range(self.num_players)]
@@ -321,6 +322,7 @@ class Imitation(rl_agent.AbstractAgent):
                     info_state=prev_time_step.observations["info_state"][p][:],
                     action=(prev_action[p] if not self._is_turn_based
                             else prev_action[0]),
+                    weight=1.0,
                     reward=r,
                     ret=ret)
                 self._replay_buffer.add(transition)
@@ -370,9 +372,17 @@ class Imitation(rl_agent.AbstractAgent):
                     np.array([t.action for t in transitions]),
                     dtype=torch.long)
 
-                # Forward pass
+                # Forward pass (welfare-weighted if weights available)
                 logits = self.net(info_states)
-                loss = F.cross_entropy(logits, actions)
+                weights_t = torch.as_tensor(
+                    np.array([t.weight for t in transitions]),
+                    dtype=torch.float32)
+                has_weights = not torch.all(weights_t == 1.0)
+                if has_weights:
+                    loss = (F.cross_entropy(logits, actions, reduction='none')
+                            * weights_t).mean()
+                else:
+                    loss = F.cross_entropy(logits, actions)
 
                 # Backward pass
                 self._optimizer.zero_grad()
@@ -396,7 +406,7 @@ class Imitation(rl_agent.AbstractAgent):
         self.net.eval()
         return loss_val
 
-    def add_batch(self, obs, actions):
+    def add_batch(self, obs, actions, weights=None):
         """Add numpy arrays directly from welfare buffer to replay buffer.
 
         Handles obs that may have a mask prefix (strips to info_state size).
@@ -405,6 +415,7 @@ class Imitation(rl_agent.AbstractAgent):
         Args:
             obs: np.ndarray of shape (N, obs_dim)
             actions: np.ndarray of shape (N,) with integer action indices
+            weights: optional np.ndarray of shape (N,) for welfare-weighted BC
         """
         for i in range(len(obs)):
             act = int(actions[i])
@@ -419,11 +430,13 @@ class Imitation(rl_agent.AbstractAgent):
             else:
                 info_state = full_obs
 
+            w = float(weights[i]) if weights is not None else 1.0
             transition = Transition(
                 info_state=info_state,
                 action=act,
                 reward=0.0,
-                ret=np.zeros(self.num_players))
+                ret=np.zeros(self.num_players),
+                weight=w)
             self._replay_buffer.add(transition)
 
     def get_weights(self):

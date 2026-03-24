@@ -81,6 +81,9 @@ class BufferConfig:
     max_buffer_size: int = 100000      # Hard cap on stored trajectories
     bc_top_n: int = 0                  # If >0, BC uses this many (overrides welfare_top_n)
     criterion: str = "ex2psro"         # "ex2psro" = min(returns), "max_welfare" = sum
+    normalize_method: str = "none"     # "none", "percentile", or "zscore"
+    welfare_weighted_bc: bool = False  # Weight BC transitions by trajectory welfare score
+    joint_buffer: bool = True          # True = shared buffer, False = separate per-player
 
 
 @dataclass
