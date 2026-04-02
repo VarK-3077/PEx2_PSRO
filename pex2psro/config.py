@@ -64,6 +64,7 @@ class PSROConfig:
     number_policies_selected: int = 1
     prd_iterations: int = 50000
     prd_gamma: float = 0.0
+    br_frequency: int = 0  # how often to do BR: 0 = first only, 1 = every iter, N = every Nth
 
 
 @dataclass

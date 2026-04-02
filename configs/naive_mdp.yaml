@@ -39,24 +39,25 @@ sac:
 consensus:
   enabled: true
   bc_lr: 3.0e-4                # Table 2: BC Learning Rate
-  bc_epochs: 50                # Table 2: BC Epochs
+  bc_epochs: 100               # Table 2: BC Epochs (50 base, extra for tighter convergence)
   bc_batch_size: 256           # Table 2: BC Batch Size
   bc_min_entropy: 0.01         # Low threshold — let BC train for all epochs on small game
   hidden_size: 50              # Table 2: BC Network Width (match network)
   n_hidden: 2                  # Table 2: BC Network Depth
   policy_constraint: 0.1        # Paper Figure 4: β_init = 0.1
-  policy_constraint_steps: 25  # S_β (Section 5.2)
+  policy_constraint_steps: 30   # S_β (Section 5.2)
   exploration_type: Ex2PSRO
   clear_trajectories: false
 
 psro:
-  iterations: 20               # Figure 4: ~20 iterations shown
-  sims_per_entry: 200          # Section 5.2
+  iterations: 30               # Figure 4: ~20 iterations shown
+  sims_per_entry: 500          # More sims = tighter meta-game payoff estimates
   training_steps: 5000         # Per-iteration SAC env steps
   meta_strategy: prd_collab    # Section 5.2: RRD
   number_policies_selected: 1
   prd_iterations: 50000
   prd_gamma: 0.0
+  br_frequency: 0               # 0=BR first only, 1=every iter, 2=alternate, N=every Nth
 
 rrd:
   lambda_init: 5.0             # RRD regret threshold (annealed)
@@ -67,7 +68,7 @@ rrd:
 
 buffer:
   max_buffer_size: 100000      # Hard cap on total stored trajectories
-  bc_top_n: 50                # Top trajectories for BC training (welfare_top_n // num_players)
+  bc_top_n: 1000               # Top trajectories for BC training (welfare_top_n // num_players)
   criterion: ex2psro           # C(τ) = min_p V^p (Eq. 2)
 
 seed: 1

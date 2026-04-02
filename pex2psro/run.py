@@ -247,6 +247,7 @@ def run(cfg: PEx2Config):
         normalize_method=cfg.buffer.normalize_method,
         welfare_weighted_bc=cfg.buffer.welfare_weighted_bc,
         bc_mode=cfg.buffer.bc_mode,
+        br_frequency=cfg.psro.br_frequency,
     )
 
     # Seed welfare buffer with demonstration trajectories (if available)

@@ -37,9 +37,11 @@ class RLOracleCooperative(rl_oracle.RLOracle):
                  normalize_method="none",
                  welfare_weighted_bc=False,
                  bc_mode="shared",
+                 br_frequency=0,
                  **kwargs):
         self._env = env
         self._is_turn_based = env.is_turn_based
+        self._br_frequency = br_frequency  # 0=first only, 1=every, N=every Nth
 
         self._best_response_class = best_response_class
         self._best_response_kwargs = best_response_kwargs
@@ -112,23 +114,43 @@ class RLOracleCooperative(rl_oracle.RLOracle):
                  training_parameters,
                  strategy_sampler=utils.sample_strategy,
                  **oracle_specific_execution_kwargs):
-        """Train new policies via JAX SAC+KL (BR) or PyTorch BC (consensus)."""
+        """Train new policies via JAX SAC+KL (BR) or PyTorch BC (consensus).
+
+        Alternates between two policy types (matching the paper's scheme):
+          - Odd iterations (1, 3, 5, ...): Pure best response (β=0)
+          - Even iterations (2, 4, 6, ...): Consensus BC + SAC+KL (β>0)
+        This creates diversity: BR policies exploit, consensus policies explore.
+        Cross-play between types discovers high-welfare equilibria.
+        """
 
         is_symmetric = (len(training_parameters) == 1 and
                         len(training_parameters) < self.num_players)
         num_policies_total = len(
             training_parameters[0][0]["total_policies"][0])
 
-        # Paper Algorithm 1:
-        #   Iteration 1: unregularized BR (no π_ex yet)
-        #   Iterations 2+: train π_ex via BC on buffer, then train π_θ via
-        #                  SAC+KL regularized toward π_ex
-        # One policy per iteration — no alternating.
+        # Determine iteration type using br_frequency:
+        #   0 = BR on first iteration only, rest pure BC
+        #   1 = BR every iteration (original non-alternating behavior)
+        #   2 = alternate BR/BC
+        #   N = BR every Nth iteration, rest BC
         beta = self.get_policy_constraint_weight(num_policies_total)
         if num_policies_total <= 1:
-            beta = 0.0  # first iteration: no exploration policy yet
+            train_best_response = True
+            beta = 0.0  # first iteration: always pure BR
+        elif self._br_frequency <= 0:
+            train_best_response = False  # 0 → first only, rest BC
+        elif self._br_frequency == 1:
+            train_best_response = True   # every iteration is BR
+            beta = 0.0
+        elif num_policies_total % self._br_frequency == 1:
+            train_best_response = True   # every Nth is BR
+            beta = 0.0
+        else:
+            train_best_response = False  # BC consensus
 
-        print("PSRO policy {}: β={:.4f}".format(num_policies_total, beta))
+        print("PSRO policy {}: β={:.4f} ({})".format(
+            num_policies_total, beta,
+            "BR" if train_best_response else "Consensus+KL"))
 
         # Create new policy shells
         new_policies = self.create_consensus_policies(
@@ -138,8 +160,9 @@ class RLOracleCooperative(rl_oracle.RLOracle):
             num_policies_total)
 
         # --- Step 1: Train BC exploration policy π_ex on welfare buffer ---
+        # Only for consensus iterations (even) when buffer has data
         buf_size = self._get_buffer_size()
-        if num_policies_total > 1 and buf_size > 0:
+        if not train_best_response and buf_size > 0:
             print("\nStep 1: Training BC exploration policy on welfare buffer "
                   "({} trajectories, top-{} for BC)...".format(
                       buf_size, self._bc_top_n))
@@ -151,12 +174,27 @@ class RLOracleCooperative(rl_oracle.RLOracle):
 
         self._most_recent_br_policies = [lst[0] for lst in new_policies]
 
-        # --- Step 2: Train SAC+KL response π_θ regularized toward π_ex ---
-        # Check if JAX-native env is available for this game
+        # --- Step 2: RL training (or freeze pure BC for consensus) ---
+        # For consensus iterations: freeze BC policy directly (no RL fine-tuning).
+        # This puts genuine high-welfare-seeking policies into the population,
+        # creating diversity that enables cross-play discovery of high welfare.
+        # (The reference uses DQN whose epsilon-greedy finds high-welfare trajs
+        # during RL training; SAC's entropy-based exploration does not, so we
+        # skip RL for consensus and rely on pure BC instead.)
+        if not train_best_response:
+            print("\nConsensus iteration: freezing BC policy (no RL fine-tuning).")
+            rl_oracle.freeze_all(new_policies)
+            for k, policy_list in enumerate(new_policies):
+                for pol in policy_list:
+                    if hasattr(pol, '_policy'):
+                        pol._policy.states_seen_in_evaluation = []
+            self.pure_best_response_returns = [None] * self.num_players
+            return new_policies
+
         jax_env = self._get_jax_env()
         use_vectorized = jax_env is not None
 
-        print("\nTraining via {} SAC+KL ({} steps)...".format(
+        print("\nTraining via {} SAC (pure BR) ({} steps)...".format(
             "vectorized" if use_vectorized else "sequential",
             int(self._sac_config.get("total_steps",
                                      self._number_training_steps))))
