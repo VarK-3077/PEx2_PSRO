@@ -29,7 +29,7 @@ sac:
   alpha: 0.03                  # Table 2: Entropy Temperature (fixed, no auto-tune)
   batch_size: 64               # Table 2: Batch Size
   buffer_size: 100000          # Table 2: Max Buffer Size
-  total_steps: 50000           # More training to discover deep strategies
+  total_steps: 500000           # More training to discover deep strategies
   warmup_steps: 1000           # Table 2: min_buffer_size_to_learn
   update_every: 5              # Gradient update every N env steps
   num_envs: 64                 # Parallel envs for vectorized JAX training
@@ -44,7 +44,7 @@ consensus:
   bc_min_entropy: 0.01         # Low threshold — let BC train for all epochs on small game
   hidden_size: 50              # Table 2: BC Network Width (match network)
   n_hidden: 2                  # Table 2: BC Network Depth
-  policy_constraint: 0.3       # β=0 — vanilla PSRO (no KL regularization) beta
+  policy_constraint: 0.1        # Paper Figure 4: β_init = 0.1
   policy_constraint_steps: 25  # S_β (Section 5.2)
   exploration_type: Ex2PSRO
   clear_trajectories: false
@@ -66,9 +66,8 @@ rrd:
   anneal_steps: 25             # S_β = 25
 
 buffer:
-  welfare_top_n: 1000          # Top-N trajectories stored in buffer
   max_buffer_size: 100000      # Hard cap on total stored trajectories
-  bc_top_n: 500                # Top trajectories for BC training (welfare_top_n // num_players)
+  bc_top_n: 50                # Top trajectories for BC training (welfare_top_n // num_players)
   criterion: ex2psro           # C(τ) = min_p V^p (Eq. 2)
 
 seed: 1

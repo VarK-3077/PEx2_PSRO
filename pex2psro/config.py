@@ -83,7 +83,10 @@ class BufferConfig:
     criterion: str = "ex2psro"         # "ex2psro" = min(returns), "max_welfare" = sum
     normalize_method: str = "none"     # "none", "percentile", or "zscore"
     welfare_weighted_bc: bool = False  # Weight BC transitions by trajectory welfare score
-    joint_buffer: bool = True          # True = shared buffer, False = separate per-player
+    # bc_mode: "shared" = per-player BC from shared buffer (default)
+    #          "separate_buffer" = per-player BC from separate buffers (author baseline)
+    #          "role_conditioned" = single BC for all players, conditioned on role one-hot
+    bc_mode: str = "shared"
 
 
 @dataclass

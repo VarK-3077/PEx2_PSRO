@@ -34,7 +34,7 @@ consensus:
   bc_min_entropy: 0.4            # Table 2: BC Entropy Threshold
   hidden_size: 100               # Table 2: BC Network Width = Match Network = 100
   n_hidden: 2                    # Table 2: BC Network Depth
-  policy_constraint: 0 #0.000333      # Table 5: β_init = 3e-4 for Bargaining γ=.99 beta
+  policy_constraint: 0.0003     # Table 5: β_init = 3e-4 for Bargaining γ=.99
   policy_constraint_steps: 25    # Section 5.2: S_β = 25
   exploration_type: Ex2PSRO
   clear_trajectories: false

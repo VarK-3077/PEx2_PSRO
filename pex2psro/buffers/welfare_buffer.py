@@ -259,8 +259,18 @@ class WelfareBuffer:
                 result["weights"] = np.array([])
             return result
 
+        # Handle mixed obs dimensions (e.g., game table 10-dim vs SAC 12-dim)
+        # by right-aligning: pad shorter obs with leading zeros
+        max_dim = max(o.shape[-1] for o in all_obs)
+        padded_obs = []
+        for o in all_obs:
+            if o.shape[-1] < max_dim:
+                pad_width = max_dim - o.shape[-1]
+                o = np.pad(o, ((0, 0), (pad_width, 0)), constant_values=0.0)
+            padded_obs.append(o)
+
         result = {
-            "obs": np.concatenate(all_obs, axis=0),
+            "obs": np.concatenate(padded_obs, axis=0),
             "act": np.concatenate(all_acts, axis=0).astype(np.int64),
         }
         if self._welfare_weighted and all_weights:

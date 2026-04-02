@@ -290,6 +290,7 @@ def train_sac_kl_rejax(
         env=sa_env,
         env_params=sa_params,
         hidden_layer_sizes=list(hidden_sizes),
+        agent_kwargs={"activation": "elu"},
         total_timesteps=total_steps,
         num_envs=num_envs,
         batch_size=batch_size,

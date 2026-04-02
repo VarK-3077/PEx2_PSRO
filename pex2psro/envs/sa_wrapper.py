@@ -48,19 +48,23 @@ class SingleAgentWrapper(Environment[SAWrapperState, SAWrapperParams]):
     Opponent network params are embedded in env params for JIT compatibility.
     """
 
-    def __init__(self, game_env, opponent_network, obs_dim, num_actions):
+    def __init__(self, game_env, opponent_network, obs_dim, num_actions,
+                 role_onehot=None):
         """
         Args:
             game_env: A 2-player JAX game env (e.g. NaiveMDPEnv)
             opponent_network: rejax DiscretePolicy instance (defines architecture)
             obs_dim: observation dimension (for the game)
             num_actions: number of discrete actions
+            role_onehot: If not None, jnp array of shape (num_players,) appended to obs
+                for role-conditioned BC mode.
         """
         super().__init__()
         self.game_env = game_env
         self.opponent_network = opponent_network
         self._obs_dim = obs_dim
         self._num_actions = num_actions
+        self._role_onehot = role_onehot
 
     @property
     def default_params(self) -> SAWrapperParams:
@@ -69,9 +73,11 @@ class SingleAgentWrapper(Environment[SAWrapperState, SAWrapperParams]):
         )
 
     def _make_masked_obs(self, game_state, params):
-        """Return [legal_action_mask, game_obs] concatenation."""
+        """Return [legal_action_mask, (role_onehot,) game_obs] concatenation."""
         game_obs = self.game_env.get_obs(game_state, params.game_params)
         legal_mask = self.game_env.legal_action_mask(game_state)
+        if self._role_onehot is not None:
+            return jnp.concatenate([legal_mask, self._role_onehot, game_obs])
         return jnp.concatenate([legal_mask, game_obs])
 
     def step_env(self, key, state, action, params):
@@ -256,9 +262,10 @@ class SingleAgentWrapper(Environment[SAWrapperState, SAWrapperParams]):
         return spaces.Discrete(self._num_actions)
 
     def observation_space(self, params=None):
+        role_dim = len(self._role_onehot) if self._role_onehot is not None else 0
         return spaces.Box(
             low=-jnp.inf, high=jnp.inf,
-            shape=(self._num_actions + self._obs_dim,),
+            shape=(self._num_actions + role_dim + self._obs_dim,),
             dtype=jnp.float32)
 
     def state_space(self, params=None):

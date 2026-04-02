@@ -31,27 +31,27 @@ def display_meta_game(meta_game):
 
   num_rows = meta_game[0].shape[0]
   num_cols = meta_game[0].shape[1] if meta_game[0].ndim > 1 else num_rows
-  num_policies = num_cols  # for column headers
-  form = '    {:5.2f}      ' * num_cols
-  top_form = '    {:5}      ' * num_cols
+  num_policies = num_cols
+  form = ' {:6.2f}' * num_cols
+  top_form = ' {:>6}' * num_cols
   print('\n Metagame display:')
   for i in range(num_players):
-    print("Player {} Payoff matrix: \n".format(i))
+    print("Player {} Payoff matrix:\n".format(i))
+    print('     ' + top_form.format(*range(num_cols)))
     curr_player_utilities = meta_game[i]
-    print('   ' + top_form.format(*range(num_cols)))
     for j, row in enumerate(curr_player_utilities):
-      print('{:5}'.format(j) + form.format(*row))
-    print("\n \n")
+      print('{:4}'.format(j) + form.format(*row))
+    print()
 
   welfare = np.zeros(meta_game[0].shape)
   for i in range(num_players):
     welfare = welfare + meta_game[i]
 
-  print("Social Welfare Sum Matrix: \n")
-  print('   ' + top_form.format(*range(num_policies)))
+  print("Social Welfare Sum Matrix:\n")
+  print('     ' + top_form.format(*range(num_cols)))
   for j, row in enumerate(welfare):
-    print('{:5}'.format(j) + form.format(*row))
-  print("\n \n")
+    print('{:4}'.format(j) + form.format(*row))
+  print()
   return
 
 def create_U_heat_map(U):

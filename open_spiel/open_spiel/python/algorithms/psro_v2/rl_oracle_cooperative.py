@@ -36,7 +36,7 @@ class RLOracleCooperative(rl_oracle.RLOracle):
                  bc_top_n=0,
                  normalize_method="none",
                  welfare_weighted_bc=False,
-                 joint_buffer=True,
+                 bc_mode="shared",
                  **kwargs):
         self._env = env
         self._is_turn_based = env.is_turn_based
@@ -60,12 +60,12 @@ class RLOracleCooperative(rl_oracle.RLOracle):
         self._sac_config = sac_config or {}
         self._obs_type = consensus_kwargs.get("obs_type", "observation")
 
-        # Welfare buffer(s)
+        # BC mode: "shared" | "separate_buffer" | "role_conditioned"
         is_symmetric = consensus_kwargs.get("symmetric", True)
-        self._joint_buffer = joint_buffer or is_symmetric
+        self._bc_mode = bc_mode if not is_symmetric else "shared"
         num_players = consensus_kwargs.get("num_players", 2)
 
-        if self._joint_buffer:
+        if self._bc_mode != "separate_buffer":
             # Single shared buffer (symmetric default + our asymmetric approach)
             self._welfare_buffer = WelfareBuffer(
                 top_n=welfare_buffer_size, criterion=welfare_criterion,
@@ -96,6 +96,16 @@ class RLOracleCooperative(rl_oracle.RLOracle):
 
         self._number_training_steps_if_training = number_training_steps
         self._number_training_steps = number_training_steps
+
+    def seed_welfare_buffer(self, trajectories, returns):
+        """Seed the welfare buffer with demonstration trajectories."""
+        buf = self._welfare_buffer or (self._per_player_buffers[0]
+                                        if self._per_player_buffers else None)
+        if buf is not None:
+            buf.add(trajectories, returns)
+            print("  Seeded welfare buffer with {} trajectories (top score: {:.2f})".format(
+                len(trajectories),
+                buf.welfare_scores[0] if buf.welfare_scores else 0))
 
     def __call__(self,
                  game,
@@ -184,8 +194,13 @@ class RLOracleCooperative(rl_oracle.RLOracle):
                     opponent_net, full_obs_dim)
 
                 # Build single-agent wrapper with opponent embedded
+                role_oh = None
+                if self._bc_mode == "role_conditioned" and not is_symmetric:
+                    role_oh = jnp.zeros(self.num_players, dtype=jnp.float32)
+                    role_oh = role_oh.at[player].set(1.0)
                 sa_env = SingleAgentWrapper(
-                    jax_env, opponent_net, game_obs_dim, num_actions)
+                    jax_env, opponent_net, game_obs_dim, num_actions,
+                    role_onehot=role_oh)
                 game_params = jax_env.default_params
                 max_steps = game_params.max_game_length * 2 if hasattr(
                     game_params, 'max_game_length') else 100
@@ -308,14 +323,15 @@ class RLOracleCooperative(rl_oracle.RLOracle):
 
     def tune_consensus_policies(self, consensus_policies, symmetric):
         """Train BC policies on welfare buffer data (top bc_top_n trajectories)."""
+        if self._bc_mode == "role_conditioned" and not symmetric:
+            return self._tune_role_conditioned_bc(consensus_policies)
+
         player_list = [0] if symmetric else list(range(self.num_players))
         for player in player_list:
             if self._per_player_buffers:
-                # Author's baseline: each player's BC from their own buffer
                 data = self._per_player_buffers[player].get_obs_action_pairs(
                     n=self._bc_top_n)
             else:
-                # Shared buffer: filter by player for asymmetric, all for symmetric
                 pid = None if symmetric else player
                 data = self._welfare_buffer.get_obs_action_pairs(
                     n=self._bc_top_n, player_id=pid)
@@ -334,6 +350,41 @@ class RLOracleCooperative(rl_oracle.RLOracle):
 
         return consensus_policies
 
+    def _tune_role_conditioned_bc(self, consensus_policies):
+        """Train single role-conditioned BC on all players' data."""
+        shared_bc = consensus_policies[0][0]._policy
+        shared_bc._replay_buffer.reset()
+        total_transitions = 0
+        # game_obs_dim = state_rep_size from consensus kwargs (without role prefix)
+        game_obs_dim = self._consensus_kwargs["state_representation_size"]
+
+        for player in range(self.num_players):
+            data = self._welfare_buffer.get_obs_action_pairs(
+                n=self._bc_top_n, player_id=player)
+            if len(data["obs"]) == 0:
+                continue
+            # Strip to raw game obs (last game_obs_dim dims, removing any mask/role prefix)
+            obs_raw = data["obs"][:, -game_obs_dim:]
+            # Prepend one-hot role encoding
+            n_trans = len(obs_raw)
+            role_prefix = np.zeros((n_trans, self.num_players), dtype=np.float32)
+            role_prefix[:, player] = 1.0
+            obs_with_role = np.concatenate([role_prefix, obs_raw], axis=1)
+            shared_bc.add_batch(obs_with_role, data["act"],
+                                weights=data.get("weights"))
+            total_transitions += n_trans
+            print("  Player {} contributed {} transitions".format(
+                player, n_trans))
+
+        if total_transitions > 0:
+            print("  Training role-conditioned BC on {} total transitions".format(
+                total_transitions))
+            shared_bc.learn()
+        else:
+            print("  No data for role-conditioned BC, skipping.")
+
+        return consensus_policies
+
     # =====================================================================
     # Policy creation
     # =====================================================================
@@ -345,6 +396,10 @@ class RLOracleCooperative(rl_oracle.RLOracle):
             [{"policy": None}] for _ in range(len(training_parameters))]
         consensus_policies = self.generate_new_policies(
             consensus_training_parameters)
+
+        is_role_conditioned = (self._bc_mode == "role_conditioned" and
+                               len(consensus_policies) > 1)
+        shared_bc = None
 
         for i in range(len(consensus_policies)):
             curr = consensus_policies[i][0]
@@ -359,9 +414,21 @@ class RLOracleCooperative(rl_oracle.RLOracle):
                 "exploration_policy_type": self._exploration_policy_type,
             }
             kwargs = self._consensus_kwargs
-            curr._policy = imitation_deep.Imitation(
-                **{"player_id": i, "consensus_kwargs": kwargs},
-                **new_arguments)
+
+            if is_role_conditioned:
+                if shared_bc is None:
+                    # Create one BC with role-conditioned input
+                    new_arguments["state_representation_size"] += self.num_players
+                    shared_bc = imitation_deep.Imitation(
+                        **{"player_id": 0, "consensus_kwargs": kwargs},
+                        **new_arguments)
+                    shared_bc._role_conditioned = True
+                    shared_bc._rc_num_players = self.num_players
+                curr._policy = shared_bc
+            else:
+                curr._policy = imitation_deep.Imitation(
+                    **{"player_id": i, "consensus_kwargs": kwargs},
+                    **new_arguments)
 
         return consensus_policies
 

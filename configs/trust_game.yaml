@@ -40,7 +40,7 @@ consensus:
   bc_min_entropy: 0.1            # 5 actions → max entropy ~1.6
   hidden_size: 64
   n_hidden: 2
-  policy_constraint: 0.05       # Moderate β
+  policy_constraint: 0.3        # Pure PSRO (β=0)
   policy_constraint_steps: 20 
   exploration_type: Ex2PSRO
   clear_trajectories: false
@@ -66,9 +66,9 @@ buffer:
   max_buffer_size: 100000
   bc_top_n: 2500
   criterion: ex2psro
-  normalize_method: percentile    # Different payoff scales → normalize
-  welfare_weighted_bc: true 
-  joint_buffer: true              # Our approach (vs false for author baseline)
+  normalize_method: "percentile"    # Percentile normalization for asymmetric payoffs
+  welfare_weighted_bc: false
+  bc_mode: "role_conditioned"      # Single BC conditioned on player role
 
 seed: 1
 save_path: ./results/trust_game

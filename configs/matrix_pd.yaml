@@ -67,7 +67,7 @@ buffer:
   criterion: ex2psro
   normalize_method: none       # Symmetric payoffs, no normalization needed
   welfare_weighted_bc: false
-  joint_buffer: true           # Shared buffer (test with false for baseline)
+  bc_mode: shared           # Shared buffer (test with false for baseline)
 
 seed: 1
 save_path: ./results/matrix_pd

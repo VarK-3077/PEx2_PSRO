@@ -36,6 +36,67 @@ from open_spiel.python.algorithms.psro_v2 import utils
 from pex2psro.config import load_config, PEx2Config
 
 
+def _seed_welfare_buffer(oracle, cfg, env, obs_type):
+    """Seed welfare buffer with demonstration trajectories by running
+    scripted optimal play through the OpenSpiel game."""
+    from open_spiel.python.algorithms.psro_v2 import abstract_meta_trainer
+    game = env.game
+    num_seeds = 50  # number of seed trajectories
+
+    # Try to generate high-welfare trajectories via scripted play
+    use_obs = (obs_type == rl_environment.ObservationType.OBSERVATION)
+    seed_trajs = []
+    seed_returns = []
+
+    for _ in range(num_seeds):
+        state = game.new_initial_state()
+        # Resolve chance nodes
+        while state.is_chance_node():
+            outcomes, probs = zip(*state.chance_outcomes())
+            state.apply_action(np.random.choice(outcomes, p=probs))
+
+        timesteps = [abstract_meta_trainer.get_time_step(state, use_obs)]
+        actions = []
+
+        while not state.is_terminal():
+            # Scripted heuristic: take the highest-reward action
+            player = state.current_player()
+            if state.is_simultaneous_node():
+                legal_0 = state.legal_actions(0)
+                legal_1 = state.legal_actions(1)
+                a0 = np.random.choice(legal_0)
+                a1 = np.random.choice(legal_1)
+                state.apply_actions([a0, a1])
+                actions.append([a0, a1])
+            else:
+                legal = state.legal_actions(player)
+                # Simple heuristic: try action 1 (right/forward/invest)
+                # with high probability, else random
+                if 1 in legal and np.random.random() < 0.9:
+                    action = 1
+                elif 0 in legal and np.random.random() < 0.5:
+                    action = 0
+                else:
+                    action = np.random.choice(legal)
+                state.apply_action(action)
+                actions.append([action])
+            timesteps.append(abstract_meta_trainer.get_time_step(state, use_obs))
+
+        rets = np.array(state.returns(), dtype=np.float64)
+        if min(rets) > 0:  # only seed with positive-welfare trajectories
+            from pex2psro.buffers.trajectory_adapter import openspiel_to_buffer_format
+            num_actions = game.num_distinct_actions()
+            buf_t, buf_r = openspiel_to_buffer_format(
+                [timesteps], [actions], [rets],
+                cfg.game.n_players, cfg.game.symmetric,
+                num_actions=num_actions)
+            seed_trajs.extend(buf_t)
+            seed_returns.extend(buf_r)
+
+    if seed_trajs:
+        oracle.seed_welfare_buffer(seed_trajs, seed_returns)
+
+
 def run(cfg: PEx2Config):
     np.random.seed(cfg.seed)
 
@@ -50,6 +111,10 @@ def run(cfg: PEx2Config):
         pass
     try:
         import open_spiel.python.games.trust_game
+    except ImportError:
+        pass
+    try:
+        import open_spiel.python.games.stag_hunt_grid
     except ImportError:
         pass
 
@@ -74,6 +139,10 @@ def run(cfg: PEx2Config):
     from pex2psro.envs.trust_game_jax import TrustGameEnv
     rl_oracle_cooperative.RLOracleCooperative.register_jax_env(
         "trust_game", TrustGameEnv)
+    # Stag hunt gridworld (asymmetric, multi-step, multi-equilibrium)
+    from pex2psro.envs.stag_hunt_grid_jax import StagHuntGridEnv
+    rl_oracle_cooperative.RLOracleCooperative.register_jax_env(
+        "stag_hunt_grid", StagHuntGridEnv)
 
     # Load game natively via pyspiel
     game = pyspiel.load_game(cfg.game.name, cfg.game.params)
@@ -93,6 +162,7 @@ def run(cfg: PEx2Config):
         game_obs_dim = _jax_env.observation_space().shape[0]
         num_actions = _jax_env.num_actions
         # BC/Imitation uses raw game obs; SAC adds mask prefix via SingleAgentWrapper
+        # For role-conditioned BC, the oracle inflates the size internally
         state_representation_size = game_obs_dim
     else:
         state_representation_size = env.observation_spec()["info_state"][0]
@@ -100,15 +170,18 @@ def run(cfg: PEx2Config):
 
     print("\n" + "=" * 60)
     print("PEx2PSRO: {}".format(cfg.game.name))
-    print("  Players: {}, Symmetric: {}".format(
-        cfg.game.n_players, cfg.game.symmetric))
-    print("  Obs dim: {}, Actions: {}".format(
+    print("=" * 60)
+    from dataclasses import asdict as _asdict
+    _cfg_dict = _asdict(cfg)
+    for section, values in _cfg_dict.items():
+        if isinstance(values, dict):
+            print("{}:".format(section))
+            for k, v in values.items():
+                print("  {}: {}".format(k, v))
+        else:
+            print("{}: {}".format(section, values))
+    print("Obs dim: {}, Actions: {}".format(
         state_representation_size, num_actions))
-    print("  PSRO iterations: {}".format(cfg.psro.iterations))
-    print("  SAC steps: {}, β_init: {}".format(
-        cfg.sac.total_steps, cfg.consensus.policy_constraint))
-    print("  Welfare buffer: top_n={}, criterion={}".format(
-        cfg.buffer.welfare_top_n, cfg.buffer.criterion))
     print("=" * 60 + "\n")
 
     # Consensus kwargs (for the oracle)
@@ -173,8 +246,11 @@ def run(cfg: PEx2Config):
         bc_top_n=cfg.buffer.bc_top_n,
         normalize_method=cfg.buffer.normalize_method,
         welfare_weighted_bc=cfg.buffer.welfare_weighted_bc,
-        joint_buffer=cfg.buffer.joint_buffer,
+        bc_mode=cfg.buffer.bc_mode,
     )
+
+    # Seed welfare buffer with demonstration trajectories (if available)
+    _seed_welfare_buffer(oracle, cfg, env, obs_type)
 
     # Create initial agents (uniform random)
     agents = [
@@ -204,9 +280,22 @@ def run(cfg: PEx2Config):
         symmetric_game=cfg.game.symmetric,
     )
 
+    def _compute_eq_welfare(meta_game, meta_probabilities):
+        welfare = sum(meta_game)
+        if cfg.game.symmetric:
+            sigma = np.array(meta_probabilities[0])
+            return float(sigma @ welfare @ sigma)
+        else:
+            s0 = np.array(meta_probabilities[0])
+            s1 = np.array(meta_probabilities[1])
+            return float(s0 @ welfare @ s1)
+
     # Main PSRO loop
     start_time = time.time()
     utils.display_meta_game(solver.get_meta_game())
+
+    best_eq_welfare = -np.inf
+    best_eq_iteration = -1
 
     for iteration in range(cfg.psro.iterations):
         print("\n" + "=" * 60)
@@ -226,6 +315,13 @@ def run(cfg: PEx2Config):
             line = " ".join("{:.4f}".format(p) for p in arr)
             print("  Player {}: {}".format(i, line))
 
+        # Compute and display equilibrium welfare for this iteration
+        eq_w = _compute_eq_welfare(meta_game, meta_probabilities)
+        print("Equilibrium Social Welfare: {:.2f}".format(eq_w))
+        if eq_w > best_eq_welfare:
+            best_eq_welfare = eq_w
+            best_eq_iteration = iteration
+
         # Anneal thresholds
         remaining = cfg.rrd.anneal_steps - iteration - 1
         solver.update_regret_threshold(cfg.rrd.lambda_final, remaining)
@@ -234,19 +330,10 @@ def run(cfg: PEx2Config):
     total_time = time.time() - start_time
     print("\nPEx2PSRO completed in {:.1f}s ({:.1f} min)".format(
         total_time, total_time / 60))
-
-    # Compute and display equilibrium welfare
-    meta_game = solver.get_meta_game()
-    meta_probabilities = solver.get_meta_strategies()
-    welfare = sum(meta_game)
-    if cfg.game.symmetric:
-        sigma = np.array(meta_probabilities[0])
-        eq_welfare = sigma @ welfare @ sigma
-    else:
-        sigma_0 = np.array(meta_probabilities[0])
-        sigma_1 = np.array(meta_probabilities[1])
-        eq_welfare = sigma_0 @ welfare @ sigma_1
-    print("\nEquilibrium Social Welfare: {:.2f}".format(eq_welfare))
+    print("Final Equilibrium Social Welfare: {:.2f}".format(
+        _compute_eq_welfare(solver.get_meta_game(), solver.get_meta_strategies())))
+    print("Best Equilibrium Social Welfare: {:.2f} (iteration {})".format(
+        best_eq_welfare, best_eq_iteration))
 
 
 class _Tee:

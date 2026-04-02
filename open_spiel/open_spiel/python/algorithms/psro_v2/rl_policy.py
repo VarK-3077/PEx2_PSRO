@@ -82,8 +82,10 @@ def rl_policy_factory(rl_class):
       import numpy as _np
       game_obs = state.observation_tensor(cur_player) if self._env._use_observation else state.information_state_tensor(cur_player)
       # Prepend legal action mask if the policy expects it (SAC trains on [mask, obs])
+      # But NOT for role-conditioned BC — it handles its own prefix in step()
       num_actions = self.game.num_distinct_actions()
-      if self._policy.state_representation_size > len(game_obs):
+      is_role_cond = getattr(self._policy, '_role_conditioned', False)
+      if not is_role_cond and self._policy.state_representation_size > len(game_obs):
           mask = _np.zeros(num_actions, dtype=_np.float32)
           mask[legal_actions] = 1.0
           self._obs["info_state"][cur_player] = _np.concatenate([mask, game_obs])

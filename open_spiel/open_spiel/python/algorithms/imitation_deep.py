@@ -188,7 +188,8 @@ class Imitation(rl_agent.AbstractAgent):
         Returns:
             A `rl_agent.StepOutput` containing the action probs and chosen action.
         """
-        if self.symmetric:
+        is_rc = getattr(self, '_role_conditioned', False)
+        if self.symmetric or is_rc:
             player = (time_step.current_player()
                       if not time_step.is_simultaneous_move()
                       else self.player_id)
@@ -198,7 +199,7 @@ class Imitation(rl_agent.AbstractAgent):
         if (not time_step.last()) and (
                 time_step.is_simultaneous_move() or
                 self.player_id == time_step.current_player() or
-                self.symmetric):
+                self.symmetric or is_rc):
 
             legal_actions = time_step.observations["legal_actions"][player]
 
@@ -230,6 +231,11 @@ class Imitation(rl_agent.AbstractAgent):
                 probs[action] = 1.0
             else:
                 info_state = time_step.observations["info_state"][player]
+                # Role-conditioned BC: prepend one-hot player encoding
+                if getattr(self, '_role_conditioned', False):
+                    role_oh = np.zeros(self._rc_num_players, dtype=np.float32)
+                    role_oh[player] = 1.0
+                    info_state = np.concatenate([role_oh, info_state])
                 info_state = np.reshape(info_state, [1, -1])
 
                 logits = self.net(
