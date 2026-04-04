@@ -29,7 +29,7 @@ sac:
   alpha: 0.03                  # Table 2: Entropy Temperature (fixed, no auto-tune)
   batch_size: 64               # Table 2: Batch Size
   buffer_size: 100000          # Table 2: Max Buffer Size
-  total_steps: 500000           # More training to discover deep strategies
+  total_steps: 50000           # More training to discover deep strategies
   warmup_steps: 1000           # Table 2: min_buffer_size_to_learn
   update_every: 5              # Gradient update every N env steps
   num_envs: 64                 # Parallel envs for vectorized JAX training
@@ -39,7 +39,7 @@ sac:
 consensus:
   enabled: true
   bc_lr: 3.0e-4                # Table 2: BC Learning Rate
-  bc_epochs: 100               # Table 2: BC Epochs (50 base, extra for tighter convergence)
+  bc_epochs: 50                # Table 2: BC Epochs
   bc_batch_size: 256           # Table 2: BC Batch Size
   bc_min_entropy: 0.01         # Low threshold — let BC train for all epochs on small game
   hidden_size: 50              # Table 2: BC Network Width (match network)
@@ -51,13 +51,13 @@ consensus:
 
 psro:
   iterations: 30               # Figure 4: ~20 iterations shown
-  sims_per_entry: 500          # More sims = tighter meta-game payoff estimates
+  sims_per_entry: 200          # Section 5.2
   training_steps: 5000         # Per-iteration SAC env steps
   meta_strategy: prd_collab    # Section 5.2: RRD
   number_policies_selected: 1
   prd_iterations: 50000
   prd_gamma: 0.0
-  br_frequency: 0               # 0=BR first only, 1=every iter, 2=alternate, N=every Nth
+  br_frequency: -1               # 0=BR first only, 1=every iter, 2=alternate, N=every Nth
 
 rrd:
   lambda_init: 5.0             # RRD regret threshold (annealed)

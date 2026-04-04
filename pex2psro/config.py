@@ -37,6 +37,7 @@ class SACConfig:
     num_critics: int = 2
     target_entropy_ratio: float = 0.98
     log_interval: int = 10000
+    opponent_epsilon: float = 0.2  # Opponent random action probability during SAC training
 
 
 @dataclass
@@ -64,7 +65,7 @@ class PSROConfig:
     number_policies_selected: int = 1
     prd_iterations: int = 50000
     prd_gamma: float = 0.0
-    br_frequency: int = 0  # how often to do BR: 0 = first only, 1 = every iter, N = every Nth
+    br_frequency: int = -1  # -1 = first BR then SAC+KL, 0 = first BR then pure BC, 1 = all BR, N = every Nth BR
 
 
 @dataclass
@@ -88,6 +89,7 @@ class BufferConfig:
     #          "separate_buffer" = per-player BC from separate buffers (author baseline)
     #          "role_conditioned" = single BC for all players, conditioned on role one-hot
     bc_mode: str = "shared"
+    seed_rollouts: int = 5000      # Number of random rollouts for buffer seeding
 
 
 @dataclass

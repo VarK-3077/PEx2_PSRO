@@ -129,16 +129,27 @@ class RLOracleCooperative(rl_oracle.RLOracle):
             training_parameters[0][0]["total_policies"][0])
 
         # Determine iteration type using br_frequency:
-        #   0 = BR on first iteration only, rest pure BC
-        #   1 = BR every iteration (original non-alternating behavior)
-        #   2 = alternate BR/BC
-        #   N = BR every Nth iteration, rest BC
+        #  -2 = BR first, then alternate SAC+KL / pure BC
+        #  -1 = BR first only, rest SAC+KL consensus (paper's algorithm)
+        #   0 = BR first only, rest pure BC frozen (shortcut)
+        #   1 = BR every iteration (vanilla PSRO)
+        #   N = BR every Nth iteration, rest SAC+KL consensus
         beta = self.get_policy_constraint_weight(num_policies_total)
         if num_policies_total <= 1:
             train_best_response = True
             beta = 0.0  # first iteration: always pure BR
-        elif self._br_frequency <= 0:
-            train_best_response = False  # 0 → first only, rest BC
+        elif self._br_frequency == -2:
+            # Alternate SAC+KL and pure BC: even=SAC+KL, odd=pure BC
+            if num_policies_total % 2 == 0:
+                train_best_response = False  # SAC+KL consensus
+                self._current_skip_sac = False
+            else:
+                train_best_response = False  # pure BC
+                self._current_skip_sac = True
+        elif self._br_frequency < 0:
+            train_best_response = False  # -1 → first only, rest SAC+KL
+        elif self._br_frequency == 0:
+            train_best_response = False  # 0 → first only, rest pure BC
         elif self._br_frequency == 1:
             train_best_response = True   # every iteration is BR
             beta = 0.0
@@ -146,7 +157,7 @@ class RLOracleCooperative(rl_oracle.RLOracle):
             train_best_response = True   # every Nth is BR
             beta = 0.0
         else:
-            train_best_response = False  # BC consensus
+            train_best_response = False  # SAC+KL consensus
 
         print("PSRO policy {}: β={:.4f} ({})".format(
             num_policies_total, beta,
@@ -175,13 +186,12 @@ class RLOracleCooperative(rl_oracle.RLOracle):
         self._most_recent_br_policies = [lst[0] for lst in new_policies]
 
         # --- Step 2: RL training (or freeze pure BC for consensus) ---
-        # For consensus iterations: freeze BC policy directly (no RL fine-tuning).
-        # This puts genuine high-welfare-seeking policies into the population,
-        # creating diversity that enables cross-play discovery of high welfare.
-        # (The reference uses DQN whose epsilon-greedy finds high-welfare trajs
-        # during RL training; SAC's entropy-based exploration does not, so we
-        # skip RL for consensus and rely on pure BC instead.)
-        if not train_best_response:
+        # br_frequency <= 0: pure BC consensus (skip SAC, freeze BC directly)
+        # br_frequency >= 2: full SAC+KL on consensus (actor initialized from BC)
+        skip_sac = (self._br_frequency == 0 or
+                    (self._br_frequency == -2 and
+                     getattr(self, '_current_skip_sac', False)))
+        if not train_best_response and skip_sac:
             print("\nConsensus iteration: freezing BC policy (no RL fine-tuning).")
             rl_oracle.freeze_all(new_policies)
             for k, policy_list in enumerate(new_policies):
@@ -242,12 +252,14 @@ class RLOracleCooperative(rl_oracle.RLOracle):
                 game_params = jax_env.default_params
                 max_steps = game_params.max_game_length * 2 if hasattr(
                     game_params, 'max_game_length') else 100
+                opp_eps = self._sac_config.get("opponent_epsilon", 0.0)
                 sa_params = SAWrapperParams(
                     game_params=game_params,
                     training_player=jnp.int32(player),
                     opponent_params_stack=opp_stack,
                     meta_probs=jnp.array(meta),
-                    max_steps_in_episode=max_steps)
+                    max_steps_in_episode=max_steps,
+                    opponent_epsilon=opp_eps)
 
                 result = train_sac_kl_rejax(
                     sa_env=sa_env,

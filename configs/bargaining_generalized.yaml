@@ -2,40 +2,40 @@
 # Paper hyperparameters from Table 2, Table 5
 
 game:
-  name: bargaining               # Built-in OpenSpiel C++ game (Lewis et al., 2017)
+  name: bargaining
   params:
     discount: 0.99               # γ = .99
   n_players: 2
   symmetric: true
-  obs_type: observation              # 93-dim last offer only (testing lower beta)
+  obs_type: observation          # 93-dim last offer only
 
 sac:
   hidden_sizes: [100, 100]       # Table 2: depth=2, W=100
-  actor_lr: 3.0e-5               # Table 2: Policy LR (λ_p)
-  critic_lr: 3.0e-4              # Table 2: Value LR (λ_v)
-  lr: 3.0e-4
+  actor_lr: 3.0e-5               # Table 2: Policy LR
+  critic_lr: 0.0003              # Table 2: Value LR
+  lr: 0.0003 
   gamma: 0.99                    # Table 2: Discount Factor
   tau: 0.005
-  alpha: 0.1                     # Table 2: Entropy Temperature (α) = 1e-1
-  batch_size: 64                 # Table 2: Batch Size (b)
-  buffer_size: 50000             # Table 2: Max Buffer Size (B) = 50K
-  total_steps: 100000            # Table 2: Training Steps (S) = 100K
-  warmup_steps: 5000              # Small warmup — masking ensures legal actions from the start
-  update_every: 1                # Table 2: Update Every (P) = 1
+  alpha: 0.1                     # Table 2: Entropy Temperature
+  batch_size: 64                 # Table 2: Batch Size
+  buffer_size: 50000             # Table 2: Max Buffer Size = 50K
+  total_steps: 100000            # Table 2: Training Steps = 100K
+  warmup_steps: 5000
+  update_every: 1
   num_envs: 64
   num_eval_trajs: 1000
   log_interval: 25000
 
 consensus:
   enabled: true
-  bc_lr: 3.0e-4                  # Table 2: BC Learning Rate
+  bc_lr: 0.0003                  # Table 2: BC Learning Rate
   bc_epochs: 50                  # Table 2: BC Epochs
   bc_batch_size: 256             # Table 2: BC Batch Size
   bc_min_entropy: 0.4            # Table 2: BC Entropy Threshold
-  hidden_size: 100               # Table 2: BC Network Width = Match Network = 100
+  hidden_size: 100               # Table 2: BC Network Width
   n_hidden: 2                    # Table 2: BC Network Depth
-  policy_constraint: 0.0003     # Table 5: β_init = 3e-4 for Bargaining γ=.99
-  policy_constraint_steps: 25    # Section 5.2: S_β = 25
+  policy_constraint: 0.0003      # Table 5: β_init = 3e-4
+  policy_constraint_steps: 25
   exploration_type: Ex2PSRO
   clear_trajectories: false
 
@@ -46,19 +46,20 @@ psro:
   meta_strategy: prd_collab
   number_policies_selected: 1
   prd_iterations: 50000
-  prd_gamma: 0.001                # Small floor to prevent meta-strategy from collapsing
+  prd_gamma: 0.001
+  br_frequency: 1                # BR first only, rest BC
 
 rrd:
-  lambda_init: 0.2               # Table 5: RRD (λ) = 0.2 for Bargaining γ=.99
+  lambda_init: 0.2
   lambda_final: 0.0
   explore_init: 0.0
   explore_final: 0.0
-  anneal_steps: 25               # Section 5.2: S_β = 25
+  anneal_steps: 25
 
 buffer:
-  welfare_top_n: 100000          # Table 2: Max Trajectory Buffer = 100,000
-  max_buffer_size: 100000        # Hard cap on stored trajectories
-  bc_top_n: 50000                # Reference uses n_top_trajectories // num_players for symmetric
+  welfare_top_n: 100000
+  max_buffer_size: 100000
+  bc_top_n: 50000
   criterion: ex2psro
 
 seed: 1

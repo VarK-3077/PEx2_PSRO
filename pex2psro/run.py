@@ -37,20 +37,21 @@ from pex2psro.config import load_config, PEx2Config
 
 
 def _seed_welfare_buffer(oracle, cfg, env, obs_type):
-    """Seed welfare buffer with demonstration trajectories by running
-    scripted optimal play through the OpenSpiel game."""
+    """Seed welfare buffer with high-welfare trajectories from random play.
+
+    Game-agnostic: runs many random rollouts and keeps the best by welfare
+    criterion. No game-specific heuristics — works for any game.
+    """
     from open_spiel.python.algorithms.psro_v2 import abstract_meta_trainer
     game = env.game
-    num_seeds = 50  # number of seed trajectories
+    num_seeds = getattr(cfg.buffer, 'seed_rollouts', 5000)
 
-    # Try to generate high-welfare trajectories via scripted play
     use_obs = (obs_type == rl_environment.ObservationType.OBSERVATION)
     seed_trajs = []
     seed_returns = []
 
     for _ in range(num_seeds):
         state = game.new_initial_state()
-        # Resolve chance nodes
         while state.is_chance_node():
             outcomes, probs = zip(*state.chance_outcomes())
             state.apply_action(np.random.choice(outcomes, p=probs))
@@ -59,7 +60,6 @@ def _seed_welfare_buffer(oracle, cfg, env, obs_type):
         actions = []
 
         while not state.is_terminal():
-            # Scripted heuristic: take the highest-reward action
             player = state.current_player()
             if state.is_simultaneous_node():
                 legal_0 = state.legal_actions(0)
@@ -70,20 +70,13 @@ def _seed_welfare_buffer(oracle, cfg, env, obs_type):
                 actions.append([a0, a1])
             else:
                 legal = state.legal_actions(player)
-                # Simple heuristic: try action 1 (right/forward/invest)
-                # with high probability, else random
-                if 1 in legal and np.random.random() < 0.9:
-                    action = 1
-                elif 0 in legal and np.random.random() < 0.5:
-                    action = 0
-                else:
-                    action = np.random.choice(legal)
+                action = np.random.choice(legal)
                 state.apply_action(action)
                 actions.append([action])
             timesteps.append(abstract_meta_trainer.get_time_step(state, use_obs))
 
         rets = np.array(state.returns(), dtype=np.float64)
-        if min(rets) > 0:  # only seed with positive-welfare trajectories
+        if min(rets) > 0:
             from pex2psro.buffers.trajectory_adapter import openspiel_to_buffer_format
             num_actions = game.num_distinct_actions()
             buf_t, buf_r = openspiel_to_buffer_format(
@@ -95,6 +88,9 @@ def _seed_welfare_buffer(oracle, cfg, env, obs_type):
 
     if seed_trajs:
         oracle.seed_welfare_buffer(seed_trajs, seed_returns)
+    else:
+        print("  Warning: no positive-welfare trajectories found in {} "
+              "random rollouts.".format(num_seeds))
 
 
 def run(cfg: PEx2Config):

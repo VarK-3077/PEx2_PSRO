@@ -39,6 +39,7 @@ class SAWrapperParams(EnvParams):
     opponent_params_stack: Any = None  # stacked pytree: each leaf (num_policies, ...)
     meta_probs: Any = None             # shape (num_policies,)
     max_steps_in_episode: int = 100
+    opponent_epsilon: float = 0.0      # Probability of opponent taking random action
 
 
 class SingleAgentWrapper(Environment[SAWrapperState, SAWrapperParams]):
@@ -107,7 +108,7 @@ class SingleAgentWrapper(Environment[SAWrapperState, SAWrapperParams]):
         # 3. Auto-play opponent turns until training player's turn or terminal
         def opponent_body(carry):
             gs, key, acc_reward = carry
-            key, k1, k2 = jax.random.split(key, 3)
+            key, k1, k2, k3, k4 = jax.random.split(key, 5)
 
             # Get obs for opponent with mask prefix [mask, game_obs]
             game_obs = self.game_env.get_obs(gs, params.game_params)
@@ -127,7 +128,13 @@ class SingleAgentWrapper(Environment[SAWrapperState, SAWrapperParams]):
 
             # Legal action masking
             masked_logits = jnp.where(legal_mask > 0, logits, -1e9)
-            opp_action = jax.random.categorical(k2, masked_logits)
+            policy_action = jax.random.categorical(k2, masked_logits)
+
+            # Opponent epsilon-greedy: with prob ε, take random legal action
+            random_logits = jnp.where(legal_mask > 0, 0.0, -1e9)
+            random_action = jax.random.categorical(k3, random_logits)
+            use_random = jax.random.uniform(k4) < params.opponent_epsilon
+            opp_action = jnp.where(use_random, random_action, policy_action)
 
             # Apply opponent action
             returns_before_opp = self.game_env.get_returns(gs)
@@ -181,7 +188,7 @@ class SingleAgentWrapper(Environment[SAWrapperState, SAWrapperParams]):
         # If opponent goes first, play their turns
         def opponent_body(carry):
             gs, key, _ = carry
-            key, k1, k2 = jax.random.split(key, 3)
+            key, k1, k2, k3, k4 = jax.random.split(key, 5)
             game_obs = self.game_env.get_obs(gs, params.game_params)
             legal_mask = self.game_env.legal_action_mask(gs)
             obs = jnp.concatenate([legal_mask, game_obs])
@@ -195,7 +202,12 @@ class SingleAgentWrapper(Environment[SAWrapperState, SAWrapperParams]):
                 sel_params, obs[None], method="_action_dist")
             logits = jnp.log(dist.probs[0] + 1e-8)
             masked_logits = jnp.where(legal_mask > 0, logits, -1e9)
-            opp_action = jax.random.categorical(k2, masked_logits)
+            policy_action = jax.random.categorical(k2, masked_logits)
+
+            random_logits = jnp.where(legal_mask > 0, 0.0, -1e9)
+            random_action = jax.random.categorical(k3, random_logits)
+            use_random = jax.random.uniform(k4) < params.opponent_epsilon
+            opp_action = jnp.where(use_random, random_action, policy_action)
 
             gs = self.game_env.apply_action(gs, opp_action, params.game_params)
             return (gs, key, jnp.float32(0.0))

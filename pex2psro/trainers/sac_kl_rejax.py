@@ -39,6 +39,19 @@ class SACKL(SAC):
     mask_actions: bool = struct.field(pytree_node=False, default=False)
     num_actions: int = struct.field(pytree_node=False, default=0)
 
+    def init(self, rng):
+        """Override to initialize actor from BC weights (π_ex) when available.
+
+        The reference code explicitly copies BC weights into the SAC policy
+        before training (ImitationFineTune._create_policy_network). Without
+        this, the SAC starts from random weights and never discovers high-
+        welfare trajectories during early training.
+        """
+        ts = super().init(rng)
+        if self.ex_params is not None and self.beta > 0:
+            ts = ts.replace(actor_ts=ts.actor_ts.replace(params=self.ex_params))
+        return ts
+
     @register_init
     def initialize_trajectory_store(self, rng):
         """Pre-allocate arrays to store training transitions for welfare buffer."""
