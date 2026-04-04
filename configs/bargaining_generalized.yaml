@@ -6,7 +6,7 @@ game:
   params:
     discount: 0.99               # γ = .99
   n_players: 2
-  symmetric: true
+  symmetric: false
   obs_type: observation          # 93-dim last offer only
 
 sac:

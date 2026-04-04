@@ -34,6 +34,7 @@ sac:
   update_every: 5              # Gradient update every N env steps
   num_envs: 64                 # Parallel envs for vectorized JAX training
   num_eval_trajs: 1000         # Eval episodes for welfare buffer (from trained policy)
+  opponent_epsilon: 0.2          # Opponent random action prob during SAC training
   log_interval: 1000
 
 consensus:
@@ -44,7 +45,7 @@ consensus:
   bc_min_entropy: 0.01         # Low threshold — let BC train for all epochs on small game
   hidden_size: 50              # Table 2: BC Network Width (match network)
   n_hidden: 2                  # Table 2: BC Network Depth
-  policy_constraint: 0.1        # Paper Figure 4: β_init = 0.1
+  policy_constraint: 1.5        # Paper Figure 4: β_init = 0.1
   policy_constraint_steps: 30   # S_β (Section 5.2)
   exploration_type: Ex2PSRO
   clear_trajectories: false

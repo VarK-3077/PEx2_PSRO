@@ -113,6 +113,10 @@ def run(cfg: PEx2Config):
         import open_spiel.python.games.stag_hunt_grid
     except ImportError:
         pass
+    try:
+        import open_spiel.python.games.mining_grid
+    except ImportError:
+        pass
 
     # Register JAX-native envs for vectorized training
     from functools import partial
@@ -139,6 +143,14 @@ def run(cfg: PEx2Config):
     from pex2psro.envs.stag_hunt_grid_jax import StagHuntGridEnv
     rl_oracle_cooperative.RLOracleCooperative.register_jax_env(
         "stag_hunt_grid", StagHuntGridEnv)
+    # Cooperative mining grid (asymmetric, 3 Nash equilibria)
+    from pex2psro.envs.mining_grid_jax import MiningGridEnv
+    rl_oracle_cooperative.RLOracleCooperative.register_jax_env(
+        "mining_grid", MiningGridEnv)
+    # Negotiation (asymmetric, large action space, communication)
+    from pex2psro.envs.negotiation_jax import NegotiationEnv
+    rl_oracle_cooperative.RLOracleCooperative.register_jax_env(
+        "negotiation", NegotiationEnv)
 
     # Load game natively via pyspiel
     game = pyspiel.load_game(cfg.game.name, cfg.game.params)
