@@ -12,7 +12,7 @@ game:
 
 sac:
   hidden_sizes: [128, 128]         # Larger for 342-action space
-  actor_lr: 3.0e-5
+  actor_lr: 1.0e-5
   critic_lr: 3.0e-4
   lr: 3.0e-4
   gamma: 0.99
@@ -20,10 +20,10 @@ sac:
   alpha: 0.1
   batch_size: 64
   buffer_size: 50000
-  total_steps: 100000
+  total_steps: 75000
   warmup_steps: 5000
   update_every: 1
-  opponent_epsilon: 0.2
+  opponent_epsilon: 0.0 #0.2
   num_envs: 64
   log_interval: 25000
 
@@ -43,12 +43,12 @@ consensus:
 psro:
   iterations: 30
   sims_per_entry: 200
-  training_steps: 100000
+  training_steps: 75000
   meta_strategy: prd_collab
   number_policies_selected: 1
   prd_iterations: 50000
   prd_gamma: 0.0
-  br_frequency: -1
+  br_frequency: 1
 
 rrd:
   lambda_init: 2.0
@@ -60,10 +60,11 @@ rrd:
 buffer:
   welfare_top_n: 1000
   max_buffer_size: 100000
-  bc_top_n: 1000
+  bc_top_n: 5000
+  seed_rollouts: 50000
   criterion: ex2psro
-  normalize_method: "percentile"
-  bc_mode: "shared"
+  normalize_method: "none"
+  bc_mode: "separate_buffer"
 
 seed: 1
 save_path: ./results/negotiation

@@ -351,8 +351,9 @@ class RLOracleCooperative(rl_oracle.RLOracle):
             for traj, ret in zip(buf_trajs, buf_returns):
                 pids = traj.get("player_ids")
                 if pids is not None and len(pids) > 0:
-                    # Route to the most frequent player in this trajectory
-                    player = int(np.bincount(pids).argmax())
+                    # Route to the most frequent player (filter out negative IDs from chance nodes)
+                    valid = pids[pids >= 0]
+                    player = int(np.bincount(valid).argmax()) if len(valid) > 0 else 0
                 else:
                     player = 0
                 self._per_player_buffers[player].add([traj], [ret])

@@ -41,6 +41,10 @@ def openspiel_to_buffer_format(trajectories, actions, returns, num_players,
             else:
                 player = timestep.observations["current_player"]
 
+            # Skip chance nodes (player < 0)
+            if player < 0:
+                continue
+
             info_state = np.array(
                 timestep.observations["info_state"][player], dtype=np.float32)
 
