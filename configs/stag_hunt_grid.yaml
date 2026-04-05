@@ -24,7 +24,8 @@ sac:
   total_steps: 50000
   warmup_steps: 1000
   update_every: 1
-  opponent_epsilon: 0.0          # Opponent random action prob during SAC training
+  opponent_epsilon: 0.2          # Opponent random action prob during SAC training
+  gro_alpha: 0.5
   num_envs: 64
   log_interval: 25000
 
@@ -63,9 +64,9 @@ buffer:
   max_buffer_size: 100000
   bc_top_n: 1000
   criterion: ex2psro
-  normalize_method: "none"    # P0:[0,10] vs P1:[0,6] — different scales
+  normalize_method: "percentile"    # P0:[0,10] vs P1:[0,6] — different scales
   welfare_weighted_bc: false
-  bc_mode: "separate_buffer"       # Author baseline: separate buffer per player
+  bc_mode: "shared"       # Author baseline: separate buffer per player
 
 seed: 1
 save_path: ./results/stag_hunt_grid

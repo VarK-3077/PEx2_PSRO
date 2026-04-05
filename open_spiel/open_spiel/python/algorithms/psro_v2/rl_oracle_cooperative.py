@@ -253,13 +253,15 @@ class RLOracleCooperative(rl_oracle.RLOracle):
                 max_steps = game_params.max_game_length * 2 if hasattr(
                     game_params, 'max_game_length') else 100
                 opp_eps = self._sac_config.get("opponent_epsilon", 0.0)
+                gro_alpha = self._sac_config.get("gro_alpha", 1.0)
                 sa_params = SAWrapperParams(
                     game_params=game_params,
                     training_player=jnp.int32(player),
                     opponent_params_stack=opp_stack,
                     meta_probs=jnp.array(meta),
                     max_steps_in_episode=max_steps,
-                    opponent_epsilon=opp_eps)
+                    opponent_epsilon=opp_eps,
+                    gro_alpha=gro_alpha)
 
                 result = train_sac_kl_rejax(
                     sa_env=sa_env,

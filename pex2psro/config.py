@@ -38,6 +38,7 @@ class SACConfig:
     target_entropy_ratio: float = 0.98
     log_interval: int = 10000
     opponent_epsilon: float = 0.2  # Opponent random action probability during SAC training
+    gro_alpha: float = 1.0         # GRO weight: 1.0 = individual payoff only, <1.0 = blend with others'
 
 
 @dataclass

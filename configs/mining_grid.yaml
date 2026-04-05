@@ -31,7 +31,7 @@ sac:
 consensus:
   enabled: true
   bc_lr: 3.0e-4
-  bc_epochs: 50
+  bc_epochs: 75 
   bc_batch_size: 256
   bc_min_entropy: 0.2
   hidden_size: 64
@@ -49,7 +49,7 @@ psro:
   number_policies_selected: 1
   prd_iterations: 50000
   prd_gamma: 0.0
-  br_frequency: 1
+  br_frequency: -1
 
 rrd:
   lambda_init: 2.0
@@ -61,11 +61,11 @@ rrd:
 buffer:
   welfare_top_n: 5000
   max_buffer_size: 100000
-  bc_top_n: 5000
+  bc_top_n: 7500
   seed_rollouts: 50000
   criterion: ex2psro
   normalize_method: "percentile"
-  bc_mode: "shared"
+  bc_mode: "role_conditioned"
 
 seed: 1
 save_path: ./results/mining_grid

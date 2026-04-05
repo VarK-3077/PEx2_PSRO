@@ -12,7 +12,7 @@ game:
 
 sac:
   hidden_sizes: [128, 128]         # Larger for 342-action space
-  actor_lr: 1.0e-5
+  actor_lr: 5.0e-6
   critic_lr: 3.0e-4
   lr: 3.0e-4
   gamma: 0.99
@@ -23,32 +23,32 @@ sac:
   total_steps: 75000
   warmup_steps: 5000
   update_every: 1
-  opponent_epsilon: 0.0 #0.2
+  opponent_epsilon: 0.2
   num_envs: 64
   log_interval: 25000
 
 consensus:
   enabled: true
   bc_lr: 3.0e-4
-  bc_epochs: 50
+  bc_epochs: 75 
   bc_batch_size: 256
   bc_min_entropy: 0.4
   hidden_size: 128
   n_hidden: 2
-  policy_constraint: 1.0
-  policy_constraint_steps: 30
+  policy_constraint: 2.0
+  policy_constraint_steps: 20
   exploration_type: Ex2PSRO
   clear_trajectories: false
 
 psro:
-  iterations: 30
+  iterations: 20
   sims_per_entry: 200
   training_steps: 75000
   meta_strategy: prd_collab
   number_policies_selected: 1
   prd_iterations: 50000
   prd_gamma: 0.0
-  br_frequency: 1
+  br_frequency: -1
 
 rrd:
   lambda_init: 2.0
@@ -63,8 +63,8 @@ buffer:
   bc_top_n: 5000
   seed_rollouts: 50000
   criterion: ex2psro
-  normalize_method: "none"
-  bc_mode: "separate_buffer"
+  normalize_method: "percentile"
+  bc_mode: "shared"
 
 seed: 1
 save_path: ./results/negotiation

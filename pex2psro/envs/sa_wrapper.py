@@ -40,6 +40,7 @@ class SAWrapperParams(EnvParams):
     meta_probs: Any = None             # shape (num_policies,)
     max_steps_in_episode: int = 100
     opponent_epsilon: float = 0.0      # Probability of opponent taking random action
+    gro_alpha: float = 1.0             # GRO: 1.0 = own payoff, <1.0 = blend with opponent's
 
 
 class SingleAgentWrapper(Environment[SAWrapperState, SAWrapperParams]):
@@ -99,11 +100,13 @@ class SingleAgentWrapper(Environment[SAWrapperState, SAWrapperParams]):
         game_state = self.game_env.apply_action(
             game_state, action, params.game_params)
 
-        # Reward for training player from this action
-        # (captured from the returns difference)
+        # Reward from this action (GRO blends own + opponent payoff)
         returns_before = self.game_env.get_returns(state.game_state)
         returns_after_action = self.game_env.get_returns(game_state)
-        tp_reward = returns_after_action[tp] - returns_before[tp]
+        opp = 1 - tp
+        tp_delta = returns_after_action[tp] - returns_before[tp]
+        opp_delta = returns_after_action[opp] - returns_before[opp]
+        tp_reward = params.gro_alpha * tp_delta + (1 - params.gro_alpha) * opp_delta
 
         # 3. Auto-play opponent turns until training player's turn or terminal
         def opponent_body(carry):
@@ -141,9 +144,11 @@ class SingleAgentWrapper(Environment[SAWrapperState, SAWrapperParams]):
             gs = self.game_env.apply_action(gs, opp_action, params.game_params)
             returns_after_opp = self.game_env.get_returns(gs)
 
-            # Accumulate training player's reward from opponent's actions
-            opp_reward = returns_after_opp[tp] - returns_before_opp[tp]
-            acc_reward = acc_reward + opp_reward
+            # Accumulate GRO-blended reward from opponent's actions
+            tp_delta_opp = returns_after_opp[tp] - returns_before_opp[tp]
+            opp_delta_opp = returns_after_opp[1 - tp] - returns_before_opp[1 - tp]
+            blended = params.gro_alpha * tp_delta_opp + (1 - params.gro_alpha) * opp_delta_opp
+            acc_reward = acc_reward + blended
 
             return (gs, key, acc_reward)
 

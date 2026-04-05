@@ -11,7 +11,7 @@ game:
 
 sac:
   hidden_sizes: [100, 100]       # Table 2: depth=2, W=100
-  actor_lr: 3.0e-5               # Table 2: Policy LR
+  actor_lr: 1.0e-5               # Table 2: Policy LR
   critic_lr: 0.0003              # Table 2: Value LR
   lr: 0.0003 
   gamma: 0.99                    # Table 2: Discount Factor
@@ -19,7 +19,7 @@ sac:
   alpha: 0.1                     # Table 2: Entropy Temperature
   batch_size: 64                 # Table 2: Batch Size
   buffer_size: 50000             # Table 2: Max Buffer Size = 50K
-  total_steps: 100000            # Table 2: Training Steps = 100K
+  total_steps: 75000            # Table 2: Training Steps = 100K
   warmup_steps: 5000
   update_every: 1
   num_envs: 64
@@ -34,7 +34,7 @@ consensus:
   bc_min_entropy: 0.4            # Table 2: BC Entropy Threshold
   hidden_size: 100               # Table 2: BC Network Width
   n_hidden: 2                    # Table 2: BC Network Depth
-  policy_constraint: 0.0003      # Table 5: β_init = 3e-4
+  policy_constraint: 0.5      # Table 5: β_init = 3e-4
   policy_constraint_steps: 25
   exploration_type: Ex2PSRO
   clear_trajectories: false
@@ -42,7 +42,7 @@ consensus:
 psro:
   iterations: 30
   sims_per_entry: 200
-  training_steps: 100000
+  training_steps: 75000
   meta_strategy: prd_collab
   number_policies_selected: 1
   prd_iterations: 50000
@@ -59,8 +59,11 @@ rrd:
 buffer:
   welfare_top_n: 100000
   max_buffer_size: 100000
-  bc_top_n: 50000
+  bc_top_n: 10000
+  seed_rollouts: 50000
   criterion: ex2psro
+  normalize_method: "percentile"
+  bc_mode: "shared"
 
 seed: 1
 save_path: ./results/bargaining

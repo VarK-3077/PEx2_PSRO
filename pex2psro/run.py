@@ -299,12 +299,44 @@ def run(cfg: PEx2Config):
             s1 = np.array(meta_probabilities[1])
             return float(s0 @ welfare @ s1)
 
+    def _compute_nash_regret(meta_game, meta_probabilities):
+        """Compute Nash regret per player (Equation 8).
+
+        Regret_p = max_π u_p(π, σ_{-p}) - u_p(σ)
+        """
+        from open_spiel.python.algorithms.projected_replicator_dynamics import (
+            _partial_multi_dot)
+        num_p = len(meta_game)
+        strategies = [np.array(meta_probabilities[p]) for p in range(num_p)]
+        regrets = []
+        for p in range(num_p):
+            values_per_action = _partial_multi_dot(
+                meta_game[p], strategies, p)
+            current_value = np.dot(strategies[p], values_per_action)
+            best_deviation = np.max(values_per_action)
+            regrets.append(max(best_deviation - current_value, 0.0))
+        return regrets
+
+    def _compute_per_player_welfare(meta_game, meta_probabilities):
+        """Expected payoff for each player under the meta-strategy."""
+        per_player = []
+        for p in range(len(meta_game)):
+            if cfg.game.symmetric:
+                sigma = np.array(meta_probabilities[0])
+                per_player.append(float(sigma @ meta_game[p] @ sigma))
+            else:
+                s0 = np.array(meta_probabilities[0])
+                s1 = np.array(meta_probabilities[1])
+                per_player.append(float(s0 @ meta_game[p] @ s1))
+        return per_player
+
     # Main PSRO loop
     start_time = time.time()
     utils.display_meta_game(solver.get_meta_game())
 
     best_eq_welfare = -np.inf
     best_eq_iteration = -1
+    iteration_log = []  # per-iteration metrics for analysis
 
     for iteration in range(cfg.psro.iterations):
         print("\n" + "=" * 60)
@@ -324,12 +356,33 @@ def run(cfg: PEx2Config):
             line = " ".join("{:.4f}".format(p) for p in arr)
             print("  Player {}: {}".format(i, line))
 
-        # Compute and display equilibrium welfare for this iteration
+        # Compute metrics
         eq_w = _compute_eq_welfare(meta_game, meta_probabilities)
+        regrets = _compute_nash_regret(meta_game, meta_probabilities)
+        per_player = _compute_per_player_welfare(meta_game, meta_probabilities)
+        total_regret = sum(regrets)
+
         print("Equilibrium Social Welfare: {:.2f}".format(eq_w))
+        print("Per-player payoffs: {}".format(
+            ", ".join("P{}={:.2f}".format(i, v) for i, v in enumerate(per_player))))
+        print("Nash Regret: {} (total={:.4f})".format(
+            ", ".join("P{}={:.4f}".format(i, r) for i, r in enumerate(regrets)),
+            total_regret))
+
         if eq_w > best_eq_welfare:
             best_eq_welfare = eq_w
             best_eq_iteration = iteration
+
+        # Store per-iteration data
+        iteration_log.append({
+            "iteration": iteration,
+            "eq_welfare": eq_w,
+            "per_player_payoffs": per_player,
+            "regrets": regrets,
+            "total_regret": total_regret,
+            "num_strategies": meta_game[0].shape[0],
+            "time_elapsed": time.time() - start_time,
+        })
 
         # Anneal thresholds
         remaining = cfg.rrd.anneal_steps - iteration - 1
@@ -337,12 +390,45 @@ def run(cfg: PEx2Config):
         solver.update_explore_threshold(cfg.rrd.explore_final, remaining)
 
     total_time = time.time() - start_time
-    print("\nPEx2PSRO completed in {:.1f}s ({:.1f} min)".format(
+    final_welfare = _compute_eq_welfare(
+        solver.get_meta_game(), solver.get_meta_strategies())
+    final_regrets = _compute_nash_regret(
+        solver.get_meta_game(), solver.get_meta_strategies())
+    final_per_player = _compute_per_player_welfare(
+        solver.get_meta_game(), solver.get_meta_strategies())
+
+    print("\n" + "=" * 60)
+    print("PEx2PSRO completed in {:.1f}s ({:.1f} min)".format(
         total_time, total_time / 60))
-    print("Final Equilibrium Social Welfare: {:.2f}".format(
-        _compute_eq_welfare(solver.get_meta_game(), solver.get_meta_strategies())))
+    print("Final Equilibrium Social Welfare: {:.2f}".format(final_welfare))
     print("Best Equilibrium Social Welfare: {:.2f} (iteration {})".format(
         best_eq_welfare, best_eq_iteration))
+    print("Final Per-player payoffs: {}".format(
+        ", ".join("P{}={:.2f}".format(i, v) for i, v in enumerate(final_per_player))))
+    print("Final Nash Regret: {} (total={:.4f})".format(
+        ", ".join("P{}={:.4f}".format(i, r) for i, r in enumerate(final_regrets)),
+        sum(final_regrets)))
+
+    # Save per-iteration metrics to NPY for plotting/analysis
+    save_dir = cfg.save_path
+    welfare_series = np.array([d["eq_welfare"] for d in iteration_log])
+    regret_series = np.array([d["total_regret"] for d in iteration_log])
+    per_player_series = np.array([d["per_player_payoffs"] for d in iteration_log])
+    regret_per_player_series = np.array([d["regrets"] for d in iteration_log])
+
+    from datetime import datetime
+    tag = datetime.now().strftime("%m%d_%H%M")
+    np.savez(os.path.join(save_dir, "metrics_{}.npz".format(tag)),
+             welfare=welfare_series,
+             regret=regret_series,
+             per_player_payoffs=per_player_series,
+             regret_per_player=regret_per_player_series,
+             final_welfare=final_welfare,
+             best_welfare=best_eq_welfare,
+             best_iteration=best_eq_iteration,
+             final_regret=np.array(final_regrets))
+    print("Metrics saved to {}/metrics_{}.npz".format(save_dir, tag))
+    print("=" * 60)
 
 
 class _Tee:
