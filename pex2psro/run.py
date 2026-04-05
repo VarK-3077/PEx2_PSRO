@@ -93,7 +93,7 @@ def _seed_welfare_buffer(oracle, cfg, env, obs_type):
               "random rollouts.".format(num_seeds))
 
 
-def run(cfg: PEx2Config):
+def run(cfg: PEx2Config, run_tag=""):
     np.random.seed(cfg.seed)
 
     # Register custom games by importing them
@@ -417,7 +417,8 @@ def run(cfg: PEx2Config):
     regret_per_player_series = np.array([d["regrets"] for d in iteration_log])
 
     from datetime import datetime
-    tag = datetime.now().strftime("%m%d_%H%M")
+    tag_suffix = "_{}".format(run_tag) if run_tag else ""
+    tag = "{}{}".format(datetime.now().strftime("%m%d_%H%M"), tag_suffix)
     np.savez(os.path.join(save_dir, "metrics_{}.npz".format(tag)),
              welfare=welfare_series,
              regret=regret_series,
@@ -448,6 +449,8 @@ def main():
     parser = argparse.ArgumentParser("PEx2PSRO")
     parser.add_argument("--config", type=str, default=None,
                         help="Path to YAML config file")
+    parser.add_argument("--tag", type=str, default="",
+                        help="Tag appended to log/metrics filenames (e.g. variant name)")
     args = parser.parse_args()
     cfg = load_config(args.config)
 
@@ -455,14 +458,15 @@ def main():
     save_dir = cfg.save_path
     os.makedirs(save_dir, exist_ok=True)
     from datetime import datetime
-    log_name = "output_{}.log".format(datetime.now().strftime("%m%d_%H%M"))
+    suffix = "_{}".format(args.tag) if args.tag else ""
+    log_name = "output_{}{}.log".format(datetime.now().strftime("%m%d_%H%M"), suffix)
     log_path = os.path.join(save_dir, log_name)
     with open(log_path, "w") as log_file:
         tee = _Tee(log_file, sys.stdout)
         old_stdout = sys.stdout
         sys.stdout = tee
         try:
-            run(cfg)
+            run(cfg, run_tag=args.tag)
         finally:
             sys.stdout = old_stdout
     print("Log saved to {}".format(log_path))
