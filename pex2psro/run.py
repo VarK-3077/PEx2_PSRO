@@ -409,6 +409,16 @@ def run(cfg: PEx2Config, run_tag=""):
         ", ".join("P{}={:.4f}".format(i, r) for i, r in enumerate(final_regrets)),
         sum(final_regrets)))
 
+    # Welfare buffer statistics
+    buf = oracle._get_active_buffer(0)
+    if buf is not None:
+        print("Buffer top raw welfare: {:.2f}".format(buf.top_raw_welfare()))
+        thresholds = cfg.buffer.welfare_thresholds
+        if thresholds:
+            counts = buf.count_above_thresholds(thresholds)
+            for t in sorted(thresholds):
+                print("  Buffer entries with raw welfare >= {}: {}".format(t, counts[t]))
+
     # Save per-iteration metrics to NPY for plotting/analysis
     save_dir = cfg.save_path
     welfare_series = np.array([d["eq_welfare"] for d in iteration_log])

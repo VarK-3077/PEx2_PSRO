@@ -91,6 +91,7 @@ class BufferConfig:
     #          "role_conditioned" = single BC for all players, conditioned on role one-hot
     bc_mode: str = "shared"
     seed_rollouts: int = 5000      # Number of random rollouts for buffer seeding
+    welfare_thresholds: list = field(default_factory=list)  # Print count of buffer entries >= each value
 
 
 @dataclass

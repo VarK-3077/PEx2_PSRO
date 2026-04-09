@@ -105,9 +105,11 @@ class RLOracleCooperative(rl_oracle.RLOracle):
                                         if self._per_player_buffers else None)
         if buf is not None:
             buf.add(trajectories, returns)
-            print("  Seeded welfare buffer with {} trajectories (top score: {:.2f})".format(
-                len(trajectories),
-                buf.welfare_scores[0] if buf.welfare_scores else 0))
+            top_norm = buf.welfare_scores[0] if buf.welfare_scores else 0
+            top_raw = buf.top_raw_welfare()
+            print("  Seeded welfare buffer with {} trajectories "
+                  "(top score: {:.2f}, raw welfare: {:.2f})".format(
+                      len(trajectories), top_norm, top_raw))
 
     def __call__(self,
                  game,
@@ -365,10 +367,11 @@ class RLOracleCooperative(rl_oracle.RLOracle):
         if buf_trajs:
             new_size = self._get_buffer_size()
             buf = self._get_active_buffer(0)
-            top = buf.welfare_scores[0] if buf.welfare_scores else 0
+            top_norm = buf.welfare_scores[0] if buf.welfare_scores else 0
+            top_raw = buf.top_raw_welfare()
             print("  Game table → welfare buffer: +{} trajs (buffer: {} → {}, "
-                  "top score: {:.2f})".format(
-                      len(buf_trajs), prev_size, new_size, top))
+                  "top score: {:.2f}, raw welfare: {:.2f})".format(
+                      len(buf_trajs), prev_size, new_size, top_norm, top_raw))
 
     # =====================================================================
     # Consensus (BC) training

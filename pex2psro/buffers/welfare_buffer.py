@@ -298,6 +298,19 @@ class WelfareBuffer:
     def get_returns(self):
         return list(self._returns)
 
+    def top_raw_welfare(self):
+        """Return the highest raw (unnormalized) welfare score in the buffer."""
+        if not self._returns:
+            return 0.0
+        return max(self._raw_criterion(ret) for ret in self._returns)
+
+    def count_above_thresholds(self, thresholds):
+        """Return dict of {threshold: count} for raw welfare >= threshold."""
+        if not self._returns:
+            return {t: 0 for t in thresholds}
+        raw_scores = [self._raw_criterion(ret) for ret in self._returns]
+        return {t: sum(1 for s in raw_scores if s >= t) for t in thresholds}
+
     def clear(self):
         self._scores = []
         self._trajectories = []
