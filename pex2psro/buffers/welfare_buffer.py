@@ -22,6 +22,11 @@ import bisect
 import math
 import numpy as np
 
+try:
+    from pex2psro import ex2_debug as _dbg
+except Exception:  # pragma: no cover — defensive import path
+    _dbg = None
+
 
 class WelfareBuffer:
     def __init__(self, top_n, criterion="ex2psro", max_buffer_size=100000,
@@ -142,7 +147,36 @@ class WelfareBuffer:
             returns: list of per-player return arrays, shape (num_players,)
         """
         if not trajectories:
+            if _dbg is not None:
+                _dbg.dprint(
+                    "BUF-MERGE",
+                    "called with empty trajectory batch; buffer_size={}".format(
+                        len(self._scores)))
             return
+
+        # EX2DBG — incoming batch snapshot BEFORE merge.
+        if _dbg is not None:
+            _inc_rets = np.array([np.array(r) for r in returns])
+            _inc_criteria = np.array(
+                [self._raw_criterion(np.array(r)) for r in returns])
+            _inc_welfare = _inc_rets.sum(axis=1)
+            _dbg.dprint(
+                "BUF-MERGE",
+                "incoming_batch={} existing_buffer={} top_n={} "
+                "max_buffer={} criterion={} normalize={}".format(
+                    len(trajectories), len(self._scores), self.top_n,
+                    self.max_buffer_size, self._criterion_name,
+                    self._normalize_method))
+            _dbg.dprint(
+                "BUF-MERGE",
+                "incoming_welfare_sum: {}".format(_dbg.stats(_inc_welfare)))
+            for _p in range(self._num_players):
+                _dbg.dprint(
+                    "BUF-MERGE",
+                    "incoming_p{}: {}".format(_p, _dbg.stats(_inc_rets[:, _p])))
+            _dbg.dprint(
+                "BUF-MERGE",
+                "incoming_C(tau) raw: {}".format(_dbg.stats(_inc_criteria)))
 
         # Update normalization stats
         for ret in returns:
@@ -198,14 +232,60 @@ class WelfareBuffer:
             self._returns = merged_rets
 
         # Cap at max_buffer_size
+        _n_before_cap = len(self._scores)
         if len(self._scores) > self.max_buffer_size:
             self._scores = self._scores[:self.max_buffer_size]
             self._trajectories = self._trajectories[:self.max_buffer_size]
             self._returns = self._returns[:self.max_buffer_size]
+        _dropped_to_cap = _n_before_cap - len(self._scores)
 
         # Normalization stats changed — scores may need recalculation
         if self._normalize_method != "none":
             self._needs_rescore = True
+
+        # EX2DBG — buffer snapshot AFTER merge+cap.
+        if _dbg is not None and len(self._scores) > 0:
+            _rets_np = np.array([np.array(r) for r in self._returns])
+            _scores_np = np.array(self._scores)
+            _welfare_np = _rets_np.sum(axis=1)
+            _traj_lens = [
+                len(t.get("obs", [])) if isinstance(t, dict) else 0
+                for t in self._trajectories]
+            _dbg.dprint(
+                "BUF-AFTER",
+                "buffer_size={} dropped_to_cap={} incoming_merged={}".format(
+                    len(self._scores), _dropped_to_cap, len(trajectories)))
+            _dbg.dprint(
+                "BUF-AFTER",
+                "score_stats: {}".format(_dbg.stats(_scores_np)))
+            _dbg.dprint(
+                "BUF-AFTER",
+                "welfare_sum: {}".format(_dbg.stats(_welfare_np)))
+            for _p in range(self._num_players):
+                _dbg.dprint(
+                    "BUF-AFTER",
+                    "player{}_payoffs: {}".format(
+                        _p, _dbg.stats(_rets_np[:, _p])))
+            # Top-K & bottom-K (buffer is descending, so first=top, last=bottom).
+            _k = min(_dbg.BUFFER_TOP_K, len(self._scores))
+            for _i in range(_k):
+                _rr = [round(float(_rets_np[_i, _p]), 4)
+                       for _p in range(self._num_players)]
+                _dbg.dprint(
+                    "BUF-AFTER",
+                    "  TOP rank={} score={:.4f} per_player={} len={}".format(
+                        _i, float(_scores_np[_i]), _rr, _traj_lens[_i]))
+            for _i in range(max(0, len(self._scores) - _k), len(self._scores)):
+                _rr = [round(float(_rets_np[_i, _p]), 4)
+                       for _p in range(self._num_players)]
+                _dbg.dprint(
+                    "BUF-AFTER",
+                    "  BOT rank={} score={:.4f} per_player={} len={}".format(
+                        _i, float(_scores_np[_i]), _rr, _traj_lens[_i]))
+            if _traj_lens:
+                _dbg.dprint(
+                    "BUF-AFTER",
+                    "traj_lengths: {}".format(_dbg.stats(_traj_lens, prec=2)))
 
     def get_obs_action_pairs(self, n=None, player_id=None):
         """Extract (obs, action) pairs from the top-N trajectories for BC.
@@ -280,6 +360,15 @@ class WelfareBuffer:
             if w_mean > 1e-8:
                 weights = weights / w_mean
             result["weights"] = weights
+
+        # EX2DBG — what BC gets.
+        if _dbg is not None:
+            _dbg.dprint(
+                "BC-FEED",
+                "requested_top_n={} extracted_trajectories={} "
+                "total_obs={} total_actions={} player_id={} welfare_weighted={}".format(
+                    n, len(all_obs), len(result["obs"]), len(result["act"]),
+                    player_id, self._welfare_weighted))
 
         return result
 

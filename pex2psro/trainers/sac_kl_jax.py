@@ -459,6 +459,18 @@ def train_sac_kl(
     all_trajectories = []
     all_returns = []
 
+    from pex2psro import ex2_debug as _dbg
+    _dbg.dprint(
+        "SAC-MODE",
+        "mode=sequential env_id={} training_player={} beta={} total_steps={} "
+        "warmup={} batch={} update_every={} buffer_size={} num_critics={} "
+        "gamma={} alpha_init={} actor_lr={} critic_lr={} ex_from_BC={}".format(
+            env_id, training_player, beta, total_steps, warmup_steps,
+            batch_size, update_every, buffer_size, num_critics, gamma,
+            alpha_init, actor_lr, critic_lr,
+            exploration_weights is not None))
+    _dbg_window = _dbg.WindowTimer()
+    _dbg_update_count = 0
     for step in range(total_steps):
         rng, rng_act = jax.random.split(rng)
 
@@ -538,6 +550,36 @@ def train_sac_kl(
                 critic_ts.params, target_critic_params, polyak
             )
 
+            # EX2DBG — per-update stats.
+            _kl_f = float(kl)
+            _sac_f = float(a_loss)
+            _c_f = float(c_loss)
+            _probs = np.asarray(action_dist.probs)
+            _entropy = float(-(_probs * np.log(_probs + 1e-12)).sum(axis=-1).mean())
+            _max_prob = float(_probs.max(axis=-1).mean())
+            _ex_dist = exploration_actor.apply(
+                ex_params, batch.obs, method="_action_dist")
+            _ex_probs = np.asarray(_ex_dist.probs)
+            _ex_entropy = float(
+                -(_ex_probs * np.log(_ex_probs + 1e-12)).sum(axis=-1).mean())
+            _dbg_window.add("critic_loss", _c_f)
+            _dbg_window.add("sac_actor_loss", _sac_f)
+            _dbg_window.add("kl(pi_ex||pi_theta)", _kl_f)
+            _dbg_window.add("beta*kl", float(beta) * _kl_f)
+            _dbg_window.add("entropy_pi_theta", _entropy)
+            _dbg_window.add("entropy_pi_ex", _ex_entropy)
+            _dbg_window.add("max_prob_pi_theta", _max_prob)
+            _dbg_window.add("alpha", float(alpha))
+            _dbg_update_count += 1
+            if _dbg_update_count % _dbg.SAC_PRINT_EVERY == 0:
+                _dbg_window.dump(
+                    "SAC",
+                    "env_id={} player={} step={}/{} updates={} beta={} "
+                    "buffer_entries={} WINDOW-STATS".format(
+                        env_id, training_player, step, total_steps,
+                        _dbg_update_count, beta,
+                        replay_buffer.num_entries))
+
         if log_interval > 0 and step > 0 and step % log_interval == 0:
             avg_rew = total_reward / max(ep_count, 1)
             alpha_val = float(jnp.exp(alpha_ts.params["log_alpha"]))
@@ -546,6 +588,23 @@ def train_sac_kl(
                 f"avg_reward={avg_rew:.2f}, episodes={ep_count}, "
                 f"α={alpha_val:.4f}, β={beta:.4f}"
             )
+
+    _dbg.dprint(
+        "SAC-END",
+        "mode=sequential env_id={} player={} total_updates={} "
+        "final_buffer_entries={} final_env_steps={} episodes={} beta={} "
+        "avg_reward={:.4f}".format(
+            env_id, training_player, _dbg_update_count,
+            replay_buffer.num_entries, total_steps, ep_count, beta,
+            total_reward / max(ep_count, 1)))
+    if _dbg_update_count == 0:
+        _dbg.dprint(
+            "SAC-END",
+            "WARNING: 0 SAC updates — total_steps={} warmup_steps={} "
+            "batch={} buffer_entries={} (SAC never updated actor/critic)".format(
+                total_steps, warmup_steps, batch_size,
+                replay_buffer.num_entries))
+    _dbg_window.dump("SAC-END", "final-window flush")
 
     return {
         "weights": jax_to_pytorch(actor_ts.params),
@@ -692,6 +751,19 @@ def train_sac_kl_vectorized(
 
     print(f"  Vectorized SAC: {num_envs} parallel envs, {total_steps} steps")
 
+    from pex2psro import ex2_debug as _dbg
+    _dbg.dprint(
+        "SAC-MODE",
+        "mode=vectorized training_player={} beta={} total_steps={} "
+        "num_envs={} batch={} warmup={} update_every={} buffer_size={} "
+        "num_critics={} gamma={} alpha={} actor_lr={} critic_lr={} "
+        "ex_from_BC={}".format(
+            training_player, beta, total_steps, num_envs, batch_size,
+            warmup_steps, update_every, buffer_size, num_critics, gamma,
+            alpha_init, actor_lr, critic_lr,
+            exploration_weights is not None))
+    _dbg_window = _dbg.WindowTimer()
+    _dbg_update_count = 0
     for step in range(total_steps):
         rng, rng_act, rng_step = jax.random.split(rng, 3)
 
@@ -751,19 +823,44 @@ def train_sac_kl_vectorized(
             rng, rng_sample = jax.random.split(rng)
             batch = replay_buffer.sample(batch_size, rng_sample)
 
-            critic_ts, _ = _update_critic(
+            critic_ts, c_loss = _update_critic(
                 critic_ts, actor, actor_ts.params, target_critic_params,
                 batch.obs, batch.action, batch.reward, batch.next_obs,
                 batch.done.astype(jnp.float32),
                 gamma, alpha, num_critics)
 
-            actor_ts, _, _, _ = _update_actor(
+            actor_ts, a_loss, kl, action_dist = _update_actor(
                 actor_ts, critic_ts.params, ex_params,
                 actor, critic, exploration_actor,
                 batch.obs, alpha, jnp.float32(beta))
 
             target_critic_params = _polyak_update(
                 critic_ts.params, target_critic_params, polyak)
+
+            # EX2DBG — per-update stats.
+            _kl_f = float(kl)
+            _sac_f = float(a_loss)
+            _c_f = float(c_loss)
+            _probs = np.asarray(action_dist.probs)
+            _entropy = float(
+                -(_probs * np.log(_probs + 1e-12)).sum(axis=-1).mean())
+            _max_prob = float(_probs.max(axis=-1).mean())
+            _dbg_window.add("critic_loss", _c_f)
+            _dbg_window.add("sac_actor_loss", _sac_f)
+            _dbg_window.add("kl(pi_ex||pi_theta)", _kl_f)
+            _dbg_window.add("beta*kl", float(beta) * _kl_f)
+            _dbg_window.add("entropy_pi_theta", _entropy)
+            _dbg_window.add("max_prob_pi_theta", _max_prob)
+            _dbg_window.add("alpha", float(alpha))
+            _dbg_update_count += 1
+            if _dbg_update_count % _dbg.SAC_PRINT_EVERY == 0:
+                _dbg_window.dump(
+                    "SAC",
+                    "mode=vec player={} step={}/{} updates={} beta={} "
+                    "buffer_entries={} WINDOW-STATS".format(
+                        training_player, step, total_steps,
+                        _dbg_update_count, beta,
+                        replay_buffer.num_entries))
 
         if log_interval > 0 and step > 0 and step % log_interval == 0:
             avg_rew = total_reward / max(ep_count, 1)
@@ -788,6 +885,21 @@ def train_sac_kl_vectorized(
 
     print(f"  Vectorized SAC done: {ep_count} episodes, "
           f"avg_reward={total_reward/max(ep_count,1):.2f}")
+
+    _dbg.dprint(
+        "SAC-END",
+        "mode=vec player={} total_updates={} final_buffer_entries={} "
+        "episodes={} beta={} avg_reward={:.4f}".format(
+            training_player, _dbg_update_count, replay_buffer.num_entries,
+            ep_count, beta, total_reward / max(ep_count, 1)))
+    if _dbg_update_count == 0:
+        _dbg.dprint(
+            "SAC-END",
+            "WARNING: 0 SAC updates — total_steps={} warmup={} "
+            "buffer_entries={} batch={}".format(
+                total_steps, warmup_steps, replay_buffer.num_entries,
+                batch_size))
+    _dbg_window.dump("SAC-END", "final-window flush (vec)")
 
     return {
         "weights": jax_to_pytorch(actor_ts.params),

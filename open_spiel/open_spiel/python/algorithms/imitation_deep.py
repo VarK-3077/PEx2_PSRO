@@ -31,6 +31,10 @@ from itertools import product
 
 from open_spiel.python import rl_agent
 from open_spiel.python.algorithms.psro_v2 import utils
+try:
+    from open_spiel.python.algorithms import ex2_debug as _dbg
+except Exception:  # pragma: no cover
+    _dbg = None
 
 Transition = collections.namedtuple(
     "Transition",
@@ -360,6 +364,10 @@ class Imitation(rl_agent.AbstractAgent):
         """
         length = len(self._replay_buffer)
         if length == 0:
+            if _dbg is not None:
+                _dbg.dprint(
+                    "BC-START",
+                    "player={} EMPTY buffer — skip BC".format(self.player_id))
             return None
 
         dataset = self._replay_buffer.sample(length)
@@ -370,6 +378,25 @@ class Imitation(rl_agent.AbstractAgent):
             print("Setting number of BC training epochs to 0 because "
                   "exploration policy type is uniform action.")
 
+        if _dbg is not None:
+            _acts = np.array([d.action for d in dataset])
+            _counts = np.bincount(_acts, minlength=self._num_actions)
+            _frac = _counts / max(_counts.sum(), 1)
+            _dbg.dprint(
+                "BC-START",
+                "player={} exp_type={} dataset_size={} epochs={} "
+                "batch={} lr={} minimum_entropy_stop={} num_actions={}".format(
+                    self.player_id, self._exploration_policy_type, length,
+                    self.epochs, self.batch, self.lr, self.minimum_entropy,
+                    self._num_actions))
+            _dbg.dprint(
+                "BC-START",
+                "action_histogram counts={} frac={}".format(
+                    _counts.tolist(),
+                    [round(float(f), 3) for f in _frac.tolist()]))
+
+        _ep_losses = []
+        _exit_reason = "epochs_completed"
         self.net.train()
         for ep in range(self.epochs):
             random.shuffle(dataset)
@@ -408,15 +435,53 @@ class Imitation(rl_agent.AbstractAgent):
                 batches += 1
 
             avg_loss = loss_total / float(batches)
+            _ep_losses.append(avg_loss)
             if ep % 10 == 0:
                 print("Average loss for epoch {}: {} ".format(ep, avg_loss))
+
+            # EX2DBG — entropy + argmax accuracy of π_ex on a training sample.
+            if _dbg is not None and (
+                    ep % max(1, _dbg.BC_PRINT_EVERY) == 0
+                    or ep == self.epochs - 1):
+                with torch.no_grad():
+                    _n_smp = min(256, length)
+                    _smp = dataset[:_n_smp]
+                    _info = torch.as_tensor(
+                        np.array([t.info_state for t in _smp]),
+                        dtype=torch.float32)
+                    _act_t = torch.as_tensor(
+                        np.array([t.action for t in _smp]),
+                        dtype=torch.long)
+                    _logits = self.net(_info)
+                    _probs = F.softmax(_logits, dim=-1)
+                    _logp = torch.log(_probs.clamp_min(1e-12))
+                    _ent = float((-(_probs * _logp).sum(dim=-1)).mean())
+                    _maxp = float(_probs.max(dim=-1).values.mean())
+                    _acc = float((_logits.argmax(dim=-1) == _act_t).float().mean())
+                _dbg.dprint(
+                    "BC-EPOCH",
+                    "player={} ep={}/{} ce_loss={:.4f} pi_ex_entropy={:.4f} "
+                    "pi_ex_maxprob={:.4f} argmax_acc={:.4f}".format(
+                        self.player_id, ep, self.epochs, avg_loss,
+                        _ent, _maxp, _acc))
 
             if avg_loss < self.minimum_entropy:
                 print("Exiting training after {} epochs with loss of {}".format(
                     ep, avg_loss))
+                _exit_reason = "hit_minimum_entropy_stop({})".format(
+                    self.minimum_entropy)
                 break
 
         self.net.eval()
+        if _dbg is not None:
+            _dbg.dprint(
+                "BC-END",
+                "player={} exit={} final_loss={} epochs_run={} "
+                "epoch_losses={}".format(
+                    self.player_id, _exit_reason,
+                    _ep_losses[-1] if _ep_losses else "n/a",
+                    len(_ep_losses),
+                    [round(x, 4) for x in _ep_losses]))
         return loss_val
 
     def add_batch(self, obs, actions, weights=None):

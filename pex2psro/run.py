@@ -192,6 +192,35 @@ def run(cfg: PEx2Config, run_tag=""):
         state_representation_size, num_actions))
     print("=" * 60 + "\n")
 
+    from pex2psro import ex2_debug as _dbg
+    _dbg.dprint(
+        "RUN-BANNER",
+        "game={} n_players={} symmetric={} iterations={} sims_per_entry={} "
+        "training_steps={} consensus_enabled={} exp_policy_type={} "
+        "policy_constraint(beta_init)={} policy_constraint_steps={} "
+        "bc_epochs={} bc_min_entropy={} bc_mode={} bc_top_n={} "
+        "welfare_top_n={} max_buffer_size={} criterion={} "
+        "normalize={} welfare_weighted={} br_frequency={} "
+        "sac_total_steps={} sac_alpha={} sac_batch={} sac_update_every={} "
+        "sac_warmup={} sac_num_envs={} rrd_lambda_init={} rrd_lambda_final={} "
+        "rrd_explore_init={} rrd_explore_final={} anneal_steps={} "
+        "prd_gamma={} prd_iterations={} seed={}".format(
+            cfg.game.name, cfg.game.n_players, cfg.game.symmetric,
+            cfg.psro.iterations, cfg.psro.sims_per_entry,
+            cfg.psro.training_steps, cfg.consensus.enabled,
+            cfg.consensus.exploration_type, cfg.consensus.policy_constraint,
+            cfg.consensus.policy_constraint_steps, cfg.consensus.bc_epochs,
+            cfg.consensus.bc_min_entropy, cfg.buffer.bc_mode,
+            cfg.buffer.bc_top_n, cfg.buffer.welfare_top_n,
+            cfg.buffer.max_buffer_size, cfg.buffer.criterion,
+            cfg.buffer.normalize_method, cfg.buffer.welfare_weighted_bc,
+            cfg.psro.br_frequency, cfg.sac.total_steps, cfg.sac.alpha,
+            cfg.sac.batch_size, cfg.sac.update_every, cfg.sac.warmup_steps,
+            cfg.sac.num_envs, cfg.rrd.lambda_init, cfg.rrd.lambda_final,
+            cfg.rrd.explore_init, cfg.rrd.explore_final,
+            cfg.rrd.anneal_steps, cfg.psro.prd_gamma,
+            cfg.psro.prd_iterations, cfg.seed))
+
     # Consensus kwargs (for the oracle)
     consensus_kwargs = {
         "consensus_oracle": "trajectory_deep",
@@ -344,6 +373,22 @@ def run(cfg: PEx2Config, run_tag=""):
         print("Time elapsed: {:.1f}s".format(time.time() - start_time))
         print("=" * 60)
 
+        # EX2DBG — per-iter β (annealed) and current RRD λ.
+        _beta_now = cfg.consensus.policy_constraint * max(
+            1 - (iteration - 0) / max(cfg.consensus.policy_constraint_steps, 1),
+            0) if cfg.consensus.policy_constraint_steps > 0 else 0.0
+        _dbg.dprint(
+            "ITER-START",
+            "psro_iter={} beta_init={} beta_now={} beta_decay_steps={} "
+            "rrd_lambda_now={} rrd_explore_now={} consensus_enabled={} "
+            "br_frequency={} elapsed_s={:.1f}".format(
+                iteration, cfg.consensus.policy_constraint, _beta_now,
+                cfg.consensus.policy_constraint_steps,
+                getattr(solver, '_regret_lambda', cfg.rrd.lambda_init),
+                getattr(solver, '_explore_mss', cfg.rrd.explore_init),
+                cfg.consensus.enabled, cfg.psro.br_frequency,
+                time.time() - start_time))
+
         solver.iteration()
 
         # Display results
@@ -372,6 +417,61 @@ def run(cfg: PEx2Config, run_tag=""):
         if eq_w > best_eq_welfare:
             best_eq_welfare = eq_w
             best_eq_iteration = iteration
+
+        # EX2DBG — structured per-iter welfare/empgame/MSS lines.
+        _dbg.dprint(
+            "ITER-WELFARE",
+            "psro_iter={} num_policies_per_player={} "
+            "per_player_welfare={} total_welfare={:.4f} total_regret={:.4f} "
+            "per_player_regret={}".format(
+                iteration, [len(a) for a in meta_probabilities],
+                [round(v, 4) for v in per_player], eq_w, total_regret,
+                [round(r, 4) for r in regrets]))
+        try:
+            for _pi, _mg in enumerate(meta_game):
+                _mg_arr = np.asarray(_mg)
+                _dbg.dprint(
+                    "ITER-EMPGAME",
+                    "psro_iter={} p{} payoff_matrix_stats: {}".format(
+                        iteration, _pi, _dbg.stats(_mg_arr)))
+            _welfare_cells = sum(np.asarray(_mg) for _mg in meta_game)
+            _dbg.dprint(
+                "ITER-EMPGAME",
+                "psro_iter={} welfare_cell_distr: {}".format(
+                    iteration, _dbg.stats(_welfare_cells)))
+        except Exception as _e:
+            _dbg.dprint("ITER-EMPGAME",
+                        "compute_failed: {}".format(repr(_e)))
+        for _i, _arr in enumerate(meta_probabilities):
+            _arr_np = np.asarray(_arr)
+            _ent = float(-np.sum(_arr_np * np.log(np.clip(_arr_np, 1e-12, 1.0))))
+            _dbg.dprint(
+                "ITER-MSS",
+                "psro_iter={} p{} mss_entropy={:.4f} max_prob={:.4f} "
+                "support_size={}".format(
+                    iteration, _i, _ent, float(_arr_np.max()),
+                    int(np.sum(_arr_np > 1e-6))))
+
+        # EX2DBG — buffer snapshot after iter.
+        try:
+            _buf = oracle._get_active_buffer(0)
+            if _buf is not None and _buf.size > 0:
+                _rets = np.array(_buf.get_returns())
+                _wel = _rets.sum(axis=1)
+                _scores = np.array(_buf.welfare_scores)
+                _dbg.dprint(
+                    "BUF-ITER",
+                    "psro_iter={} buffer_size={} "
+                    "top_raw_welfare={:.4f} criterion_score_stats={} "
+                    "welfare_stats={} per_player_p0_stats={} "
+                    "per_player_p1_stats={}".format(
+                        iteration, _buf.size, _buf.top_raw_welfare(),
+                        _dbg.stats(_scores), _dbg.stats(_wel),
+                        _dbg.stats(_rets[:, 0]),
+                        _dbg.stats(_rets[:, 1]) if _rets.shape[1] > 1 else "n/a"))
+        except Exception as _e:
+            _dbg.dprint("BUF-ITER",
+                        "buffer_read_failed: {}".format(repr(_e)))
 
         # Store per-iteration data
         iteration_log.append({
