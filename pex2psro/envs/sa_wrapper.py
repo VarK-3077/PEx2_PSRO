@@ -289,6 +289,168 @@ class SingleAgentWrapper(Environment[SAWrapperState, SAWrapperParams]):
         return spaces.Dict({})
 
 
+class SimultaneousSAWrapper(Environment[SAWrapperState, SAWrapperParams]):
+    """Single-agent wrapper for simultaneous multi-step 2-player games.
+
+    Unlike SingleAgentWrapper (turn-based: auto-plays opponent between
+    training-player turns), this wrapper samples the opponent's action on
+    every step and applies a joint action via
+    `game_env.apply_joint_action(state, [a0, a1], params)`.
+
+    Requires `game_env` to implement:
+      - apply_joint_action(state, actions, params) -> new_state
+      - get_obs_for_player(state, player_id, params) -> obs
+      - legal_action_mask_for_player(state, player_id) -> mask
+      - reset_env(key, params) -> (obs, state)
+      - get_returns(state) -> (2,) float
+      - is_terminal(state, params) -> bool
+    """
+
+    def __init__(self, game_env, opponent_network, obs_dim, num_actions,
+                 role_onehot=None):
+        super().__init__()
+        self.game_env = game_env
+        self.opponent_network = opponent_network
+        self._obs_dim = obs_dim
+        self._num_actions = num_actions
+        self._role_onehot = role_onehot
+
+    @property
+    def default_params(self) -> SAWrapperParams:
+        return SAWrapperParams(game_params=self.game_env.default_params)
+
+    def _make_obs_for(self, game_state, params, player):
+        game_obs = self.game_env.get_obs_for_player(
+            game_state, player, params.game_params)
+        legal_mask = self.game_env.legal_action_mask_for_player(
+            game_state, player)
+        if self._role_onehot is not None:
+            return jnp.concatenate([legal_mask, self._role_onehot, game_obs])
+        return jnp.concatenate([legal_mask, game_obs])
+
+    def _sample_opp_action(self, key, game_state, params, opp):
+        """Sample opponent's action from meta-strategy network."""
+        k1, k2, k3, k4 = jax.random.split(key, 4)
+        game_obs = self.game_env.get_obs_for_player(
+            game_state, opp, params.game_params)
+        legal_mask = self.game_env.legal_action_mask_for_player(
+            game_state, opp)
+        obs = jnp.concatenate([legal_mask, game_obs])
+
+        idx = jax.random.categorical(
+            k1, jnp.log(params.meta_probs + 1e-8))
+        sel = jax.tree.map(
+            lambda p: p[idx], params.opponent_params_stack)
+        dist = self.opponent_network.apply(
+            sel, obs[None], method="_action_dist")
+        logits = jnp.log(dist.probs[0] + 1e-8)
+        masked = jnp.where(legal_mask > 0, logits, -1e9)
+        policy_a = jax.random.categorical(k2, masked)
+
+        rand_logits = jnp.where(legal_mask > 0, 0.0, -1e9)
+        random_a = jax.random.categorical(k3, rand_logits)
+        use_rand = jax.random.uniform(k4) < params.opponent_epsilon
+        return jnp.where(use_rand, random_a, policy_a)
+
+    def step_env(self, key, state, action, params):
+        action = jnp.int32(action)
+        tp = params.training_player
+        opp = 1 - tp
+        game_state = state.game_state
+
+        # 1. Legal-mask training player's action
+        key, mk = jax.random.split(key)
+        legal_tp = self.game_env.legal_action_mask_for_player(game_state, tp)
+        fallback_logits = jnp.where(legal_tp > 0, 0.0, -1e9)
+        fallback_a = jax.random.categorical(mk, fallback_logits)
+        action = jnp.where(legal_tp[action] > 0, action, fallback_a)
+
+        # 2. Sample opponent action from meta-strategy
+        key, opk = jax.random.split(key)
+        opp_action = self._sample_opp_action(opk, game_state, params, opp)
+
+        # 3. Assemble joint action (player 0's action first)
+        a0 = jnp.where(tp == 0, action, opp_action)
+        a1 = jnp.where(tp == 0, opp_action, action)
+        joint = jnp.stack([a0, a1])
+
+        # 4. Apply joint action
+        returns_prev = self.game_env.get_returns(game_state)
+        new_game_state = self.game_env.apply_joint_action(
+            game_state, joint, params.game_params)
+        returns_after = self.game_env.get_returns(new_game_state)
+
+        # 5. GRO-blended reward (Δ returns)
+        tp_delta = returns_after[tp] - returns_prev[tp]
+        opp_delta = returns_after[opp] - returns_prev[opp]
+        reward = (params.gro_alpha * tp_delta +
+                  (1.0 - params.gro_alpha) * opp_delta)
+
+        # 6. Set curr_player in state so default obs/legal match training player
+        new_game_state = new_game_state.replace(curr_player=jnp.int32(tp))
+
+        done = self.game_env.is_terminal(new_game_state, params.game_params)
+        obs = self._make_obs_for(new_game_state, params, tp)
+
+        new_state = SAWrapperState(
+            game_state=new_game_state,
+            training_player=tp,
+            time=state.time + 1,
+        )
+        info = {
+            "returns_p0": returns_after[0],
+            "returns_p1": returns_after[1],
+        }
+        return obs, new_state, reward, done, info
+
+    def reset_env(self, key, params):
+        key, k1 = jax.random.split(key)
+        _, game_state = self.game_env.reset_env(k1, params.game_params)
+        tp = params.training_player
+        game_state = game_state.replace(curr_player=jnp.int32(tp))
+        obs = self._make_obs_for(game_state, params, tp)
+        state = SAWrapperState(
+            game_state=game_state,
+            training_player=tp,
+            time=jnp.int32(0),
+        )
+        return obs, state
+
+    def get_obs(self, state, params=None, key=None):
+        if params is not None:
+            return self._make_obs_for(
+                state.game_state, params, params.training_player)
+        # Fallback: use stored training_player, no role prefix
+        tp = state.training_player
+        game_obs = self.game_env.get_obs_for_player(state.game_state, tp)
+        mask = self.game_env.legal_action_mask_for_player(state.game_state, tp)
+        return jnp.concatenate([mask, game_obs])
+
+    def is_terminal(self, state, params):
+        return self.game_env.is_terminal(state.game_state, params.game_params)
+
+    @property
+    def name(self):
+        return f"SA_sim_{self.game_env.name}"
+
+    @property
+    def num_actions(self):
+        return self._num_actions
+
+    def action_space(self, params=None):
+        return spaces.Discrete(self._num_actions)
+
+    def observation_space(self, params=None):
+        role_dim = len(self._role_onehot) if self._role_onehot is not None else 0
+        return spaces.Box(
+            low=-jnp.inf, high=jnp.inf,
+            shape=(self._num_actions + role_dim + self._obs_dim,),
+            dtype=jnp.float32)
+
+    def state_space(self, params=None):
+        return spaces.Dict({})
+
+
 def make_random_opponent_params(network, obs_dim, num_policies=1, seed=0):
     """Create random opponent params for testing (before any policies are trained)."""
     rng = jax.random.PRNGKey(seed)

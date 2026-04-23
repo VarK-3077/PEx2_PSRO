@@ -31,6 +31,24 @@ namespace open_spiel {
 namespace harvest {
 namespace {
 
+const std::vector<std::string> kDenseMap = {
+    "WWWWWWWWW",
+    "WP     PW",
+    "W  AAA  W",
+    "W AAAAA W",
+    "W  AAA  W",
+    "WP     PW",
+    "WWWWWWWWW"};
+
+const std::vector<std::string> kSparseMap = {
+    "WWWWWWWWW",
+    "WPAA A PW",
+    "W A A AAW",
+    "WAAA AAAW",
+    "WAA A A W",
+    "WP A AAPW",
+    "WWWWWWWWW"};
+
 const GameType kGameType{
     /*short_name=*/"harvest",
     /*long_name=*/"Harvest",
@@ -54,7 +72,8 @@ const GameType kGameType{
         {"view_width", GameParameter(viewWidth)}, 
         {"view_length", GameParameter(viewLength)},
         {"apple_reward", GameParameter(appleReward)},
-        {"rng_seed", GameParameter(defaultSeed)}, 
+        {"rng_seed", GameParameter(defaultSeed)},
+        {"map_variant", GameParameter(std::string("dense"))},
     },
     /*default_loadable=*/true,
     /*provides_factored_observation_string=*/false};
@@ -180,9 +199,15 @@ class HarvestObserver : public Observer {
 HarvestState::HarvestState(std::shared_ptr<const Game> game)
     : SimMoveState(game),
       parent_game_(std::static_pointer_cast<const HarvestGame>(game)),
-      currentIteration_(1), 
+      currentIteration_(1),
       isChance_(false),
       gameOver_(false) {
+
+      // Pick map variant based on game parameter.
+      std::string map_variant = parent_game_->GetMapVariant();
+      mapInput_ = (map_variant == "sparse") ? kSparseMap : kDenseMap;
+      x_max_ = mapInput_.size();
+      y_max_ = mapInput_[0].size();
 
       grid_.reserve(x_max_);
 
@@ -785,7 +810,8 @@ double HarvestGame::MaxUtility() const {
 
 HarvestGame::HarvestGame(const GameParameters& params)
     : Game(kGameType, params),
-      rng_(new std::mt19937(ParameterValue<int>("rng_seed") == -1 ? std::time(0) : ParameterValue<int>("rng_seed"))) {
+      rng_(new std::mt19937(ParameterValue<int>("rng_seed") == -1 ? std::time(0) : ParameterValue<int>("rng_seed"))),
+      map_variant_(ParameterValue<std::string>("map_variant", "dense")) {
 
   const GameParameters obs_params = {};
 

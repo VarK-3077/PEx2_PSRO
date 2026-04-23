@@ -117,6 +117,10 @@ def run(cfg: PEx2Config, run_tag=""):
         import open_spiel.python.games.mining_grid
     except ImportError:
         pass
+    try:
+        import open_spiel.python.games.harvest
+    except ImportError:
+        pass
 
     # Register JAX-native envs for vectorized training
     from functools import partial
@@ -151,6 +155,15 @@ def run(cfg: PEx2Config, run_tag=""):
     from pex2psro.envs.negotiation_jax import NegotiationEnv
     rl_oracle_cooperative.RLOracleCooperative.register_jax_env(
         "negotiation", NegotiationEnv)
+    # Harvest (simultaneous 2-player grid-world social dilemma)
+    from pex2psro.envs.harvest_jax import HarvestEnv
+    rl_oracle_cooperative.RLOracleCooperative.register_jax_env(
+        "harvest_dense", partial(HarvestEnv, map_variant="dense"))
+    rl_oracle_cooperative.RLOracleCooperative.register_jax_env(
+        "harvest_sparse", partial(HarvestEnv, map_variant="sparse"))
+    # Back-compat alias: bare "harvest" uses dense map.
+    rl_oracle_cooperative.RLOracleCooperative.register_jax_env(
+        "harvest", partial(HarvestEnv, map_variant="dense"))
 
     # Load game natively via pyspiel
     game = pyspiel.load_game(cfg.game.name, cfg.game.params)

@@ -223,8 +223,8 @@ class RLOracleCooperative(rl_oracle.RLOracle):
                 import jax.numpy as jnp
                 from rejax.networks import DiscretePolicy
                 from pex2psro.envs.sa_wrapper import (
-                    SingleAgentWrapper, SAWrapperParams,
-                    make_random_opponent_params)
+                    SingleAgentWrapper, SimultaneousSAWrapper,
+                    SAWrapperParams, make_random_opponent_params)
 
                 hidden_sizes = tuple(self._sac_config.get(
                     "hidden_sizes", [50, 50]))
@@ -248,7 +248,13 @@ class RLOracleCooperative(rl_oracle.RLOracle):
                 if self._bc_mode == "role_conditioned" and not is_symmetric:
                     role_oh = jnp.zeros(self.num_players, dtype=jnp.float32)
                     role_oh = role_oh.at[player].set(1.0)
-                sa_env = SingleAgentWrapper(
+                # Simultaneous multi-step envs (e.g. Harvest) need a wrapper
+                # that samples the opponent action every step and applies
+                # joint actions, rather than auto-playing between turns.
+                wrapper_cls = (SimultaneousSAWrapper if getattr(
+                    jax_env, 'is_simultaneous_multistep', False)
+                    else SingleAgentWrapper)
+                sa_env = wrapper_cls(
                     jax_env, opponent_net, game_obs_dim, num_actions,
                     role_onehot=role_oh)
                 game_params = jax_env.default_params

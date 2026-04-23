@@ -142,21 +142,8 @@ class HarvestState : public SimMoveState {
 
   std::vector<std::pair<int, int>> appleCheck;
 
-  // std::vector<std::string> mapInput_ = {  "WWWWWWWWW",
-  //                                         "WPAA A PW",
-  //                                         "W A A AAW",
-  //                                         "WAAA AAAW",
-  //                                         "WAA A A W", 
-  //                                         "WP A AAPW",
-  //                                         "WWWWWWWWW"};
-
-  std::vector<std::string> mapInput_ = {  "WWWWWWWWW",
-                                          "WP     PW",
-                                          "W  AAA  W",
-                                          "W AAAAA W",
-                                          "W  AAA  W", 
-                                          "WP     PW",
-                                          "WWWWWWWWW"};
+  // Map is selected at construction time via "map_variant" game parameter.
+  std::vector<std::string> mapInput_;
   std::vector<std::pair<int, int>> agentLocations_;
   std::vector<std::pair<int, int>> agentDirections_;
   std::pair<int,int> noMovementPair = std::make_pair(0, 0);
@@ -170,8 +157,8 @@ class HarvestState : public SimMoveState {
   std::map<std::pair<int,int>, std::pair<int,int>> cTransition_;
   std::map<std::pair<int,int>, std::pair<int,int>> ccTransition_;
 
-  int x_max_ = mapInput_.size(); 
-  int y_max_ = mapInput_[0].size();
+  int x_max_;
+  int y_max_;
 
   int currentIteration_;
   int isChance_;
@@ -200,6 +187,8 @@ class HarvestGame : public Game {
 
   std::mt19937* RNG() const { return rng_.get(); }
 
+  const std::string& GetMapVariant() const { return map_variant_; }
+
   std::unique_ptr<State> DeserializeState(
       const std::string& str) const override;
 
@@ -214,6 +203,7 @@ class HarvestGame : public Game {
 
  private:
  mutable std::unique_ptr<std::mt19937> rng_;
+ std::string map_variant_;
 
 };
 

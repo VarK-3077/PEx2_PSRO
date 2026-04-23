@@ -1,0 +1,71 @@
+# Harvest Sparse (asymmetric PSRO)
+# Hyperparams: Ex²PSRO paper Table 2 / Table 5.
+# Map: sparse. Asymmetric — separate policy per player seat.
+
+game:
+  name: harvest_sparse
+  params: {}
+  n_players: 2
+  symmetric: false
+  obs_type: observation
+
+sac:
+  hidden_sizes: [50, 50]
+  actor_lr: 3.0e-5
+  critic_lr: 1.0e-4
+  lr: 1.0e-4
+  gamma: 0.99
+  tau: 0.005
+  alpha: 0.03
+  batch_size: 64
+  buffer_size: 100000
+  total_steps: 2000000
+  warmup_steps: 1000
+  update_every: 2
+  num_envs: 64
+  opponent_epsilon: 0.0
+  gro_alpha: 1.0
+  log_interval: 100000
+
+consensus:
+  enabled: true
+  bc_lr: 3.0e-4
+  bc_epochs: 50
+  bc_batch_size: 256
+  bc_min_entropy: 0.2
+  hidden_size: 50
+  n_hidden: 2
+  policy_constraint: 1.0e-2
+  policy_constraint_steps: 25
+  exploration_type: Ex2PSRO
+  clear_trajectories: false
+
+psro:
+  iterations: 30
+  sims_per_entry: 50
+  training_steps: 2000000
+  meta_strategy: prd_collab
+  number_policies_selected: 1
+  prd_iterations: 50000
+  prd_gamma: 0.0
+  br_frequency: 1
+
+rrd:
+  lambda_init: 5.0
+  lambda_final: 0.0
+  explore_init: 0.0
+  explore_final: 0.0
+  anneal_steps: 25
+
+buffer:
+  welfare_top_n: 1000
+  max_buffer_size: 1000
+  bc_top_n: 1000
+  seed_rollouts: 1000
+  criterion: ex2psro
+  normalize_method: percentile
+  welfare_weighted_bc: false
+  bc_mode: shared
+
+seed: 1
+save_path: ./results/harvest_sparse_asym
