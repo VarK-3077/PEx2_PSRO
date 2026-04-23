@@ -388,17 +388,31 @@ class WelfareBuffer:
         return list(self._returns)
 
     def top_raw_welfare(self):
-        """Return the highest raw (unnormalized) welfare score in the buffer."""
+        """Return the highest raw social welfare (sum over players) in the buffer.
+
+        NOTE: This is the sum of per-player returns, independent of the
+        selection criterion. Use `top_raw_criterion()` to inspect the criterion
+        score (e.g. min-welfare under 'ex2psro').
+        """
+        if not self._returns:
+            return 0.0
+        return max(float(sum(ret)) for ret in self._returns)
+
+    def top_raw_criterion(self):
+        """Highest criterion score (min-welfare / sum / whatever) in buffer."""
         if not self._returns:
             return 0.0
         return max(self._raw_criterion(ret) for ret in self._returns)
 
     def count_above_thresholds(self, thresholds):
-        """Return dict of {threshold: count} for raw welfare >= threshold."""
+        """Return dict of {threshold: count} for raw social welfare >= threshold.
+
+        Uses sum(ret) across players, NOT the selection criterion.
+        """
         if not self._returns:
             return {t: 0 for t in thresholds}
-        raw_scores = [self._raw_criterion(ret) for ret in self._returns]
-        return {t: sum(1 for s in raw_scores if s >= t) for t in thresholds}
+        welfares = [float(sum(ret)) for ret in self._returns]
+        return {t: sum(1 for w in welfares if w >= t) for t in thresholds}
 
     def clear(self):
         self._scores = []

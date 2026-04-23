@@ -37,7 +37,7 @@ consensus:
   bc_min_entropy: 0.2
   hidden_size: 64
   n_hidden: 2
-  policy_constraint: 1.5 
+  policy_constraint: 0.5 
   policy_constraint_steps: 30      # Match iterations
   exploration_type: Ex2PSRO
   clear_trajectories: false

@@ -325,6 +325,18 @@ def train_sac_kl_rejax(
     rng = jax.random.PRNGKey(seed)
     print(f"  rejax SAC+KL: {num_envs} envs, {total_steps} steps, β={beta:.4f}")
 
+    from pex2psro import ex2_debug as _dbg
+    _dbg.dprint(
+        "SAC-MODE",
+        "mode=rejax training_player={} beta={} total_steps={} num_envs={} "
+        "batch={} buffer_size={} fill_buffer={} gamma={} polyak={} "
+        "alpha_fixed={} actor_lr={} mask_actions={} num_actions={} "
+        "ex_from_BC={}".format(
+            int(sa_params.training_player), beta, total_steps, num_envs,
+            batch_size, buffer_size, fill_buffer, gamma, polyak,
+            fixed_alpha, lr, True, num_game_actions,
+            exploration_weights is not None))
+
     import time
     t = time.time()
     ts, eval_data = algo.train(rng)
@@ -348,6 +360,81 @@ def train_sac_kl_rejax(
     trajectories, returns = _extract_trajectories(
         ts, num_envs, obs_dim, training_player=tp)
     print(f"  Extracted {len(trajectories)} training episodes for welfare buffer")
+
+    # EX2DBG — post-training snapshot: sample obs from traj store and compute
+    # π_θ / π_ex stats via direct forward pass (outside JIT).
+    try:
+        total = int(min(ts.traj_idx, ts.traj_obs.shape[0]))
+        sample_n = min(2048, total)
+        if sample_n > 0:
+            sample_rng = jax.random.PRNGKey(seed + 1)
+            idx = jax.random.choice(
+                sample_rng, total, shape=(sample_n,), replace=False)
+            sample_obs = ts.traj_obs[idx]
+            # π_θ on sample
+            theta_dist = algo.actor.apply(
+                ts.actor_ts.params, sample_obs, method="_action_dist")
+            theta_probs = np.asarray(theta_dist.probs)
+            theta_log = np.log(theta_probs + 1e-12)
+            theta_entropy = float(
+                -(theta_probs * theta_log).sum(axis=-1).mean())
+            theta_max_prob = float(theta_probs.max(axis=-1).mean())
+            # π_ex on sample (if available)
+            if ex_params is not None:
+                ex_dist = algo.actor.apply(
+                    ex_params, sample_obs, method="_action_dist")
+                ex_probs = np.asarray(ex_dist.probs)
+                ex_log = np.log(ex_probs + 1e-12)
+                ex_entropy = float(-(ex_probs * ex_log).sum(axis=-1).mean())
+                ex_max_prob = float(ex_probs.max(axis=-1).mean())
+                kl = float(
+                    (ex_probs * (ex_log - theta_log)).sum(axis=-1).mean())
+            else:
+                ex_entropy = float("nan")
+                ex_max_prob = float("nan")
+                kl = float("nan")
+            # Critic stats on sample
+            qs_stack = algo.vmap_critic(
+                ts.critic_ts.params, sample_obs)  # (num_critics, N, A)
+            qs_np = np.asarray(qs_stack)
+            q_mean = float(qs_np.mean())
+            q_max = float(qs_np.max())
+            _dbg.dprint(
+                "SAC",
+                "mode=rejax player={} samples={} beta={} POST-TRAIN-STATS".format(
+                    tp, sample_n, beta))
+            _dbg.dprint(
+                "SAC",
+                "  entropy_pi_theta={:.4f} max_prob_pi_theta={:.4f}".format(
+                    theta_entropy, theta_max_prob))
+            _dbg.dprint(
+                "SAC",
+                "  entropy_pi_ex={:.4f} max_prob_pi_ex={:.4f}".format(
+                    ex_entropy, ex_max_prob))
+            _dbg.dprint(
+                "SAC",
+                "  kl(pi_ex||pi_theta)={:.4f} beta*kl={:.6f}".format(
+                    kl, beta * kl if not np.isnan(kl) else float("nan")))
+            _dbg.dprint(
+                "SAC",
+                "  q_mean={:.4f} q_max={:.4f} num_critics={}".format(
+                    q_mean, q_max, qs_np.shape[0]))
+    except Exception as _e:
+        _dbg.dprint("SAC", "post_train_stats_failed: {}".format(repr(_e)))
+
+    num_grad_updates = int((total_steps - fill_buffer) * num_envs // batch_size
+                           // max(update_every, 1))
+    _dbg.dprint(
+        "SAC-END",
+        "mode=rejax player={} wallclock_s={:.2f} eval_return={:.4f} "
+        "beta={} trajectories_extracted={} traj_buffer_idx={} "
+        "total_steps={} num_envs={} approx_grad_updates={}".format(
+            tp, dt, mean_ret, beta, len(trajectories),
+            int(ts.traj_idx), total_steps, num_envs, num_grad_updates))
+    if beta == 0 and exploration_weights is not None:
+        _dbg.dprint(
+            "SAC-END",
+            "note: beta=0 so KL regularization disabled (pure BR).")
 
     return {
         "weights": weights,
