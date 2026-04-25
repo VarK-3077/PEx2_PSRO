@@ -6,60 +6,60 @@ game:
   params:
     discount: 0.99               # γ = .99
   n_players: 2
-  symmetric: true                # paper: symmetric game
+  symmetric: false 
   obs_type: observation          # 93-dim last offer only
 
 sac:
   hidden_sizes: [100, 100]       # Table 2: depth=2, W=100
-  actor_lr: 3.0e-5               # Table 2: Policy LR = 3e-5 (server run)
-  critic_lr: 0.0003              # Table 2: Value LR = 3e-4
-  lr: 0.0003
+  actor_lr: 3.0e-5               # Table 2: Policy LR
+  critic_lr: 0.0003              # Table 2: Value LR
+  lr: 0.0003 
   gamma: 0.99                    # Table 2: Discount Factor
   tau: 0.005
   alpha: 0.1                     # Table 2: Entropy Temperature
   batch_size: 64                 # Table 2: Batch Size
-  buffer_size: 50000             # Table 2: Max SAC Buffer = 50K
-  total_steps: 10000             # Table 2: Training Steps (S) = 10K Bargaining
-  warmup_steps: 1000             # server: min_buffer_size_fine_tune=1000
-  update_every: 1                # Table 2: Update Every (P) = 1
+  buffer_size: 50000             # Table 2: Max Buffer Size = 50K
+  total_steps: 10000            # Table 2: Training Steps = 100K
+  warmup_steps: 5000
+  update_every: 1
   num_envs: 64
   num_eval_trajs: 1000
   log_interval: 25000
-  opponent_epsilon: 0.0          # paper: no ε-exploration on opp
+  opponent_epsilon: 0.0
 
 consensus:
-  enabled: true                  # Ex2PSRO: BC + KL reg enabled
-  bc_lr: 0.0003                  # Table 2: BC LR = 3e-4
+  enabled: false 
+  bc_lr: 0.0003                  # Table 2: BC Learning Rate
   bc_epochs: 50                  # Table 2: BC Epochs
   bc_batch_size: 256             # Table 2: BC Batch Size
-  bc_min_entropy: 0.8            # Table 2: BC Entropy Threshold = .8 Bargaining
+  bc_min_entropy: 0.8            # Table 2: BC Entropy Threshold
   hidden_size: 100               # Table 2: BC Network Width
   n_hidden: 2                    # Table 2: BC Network Depth
-  policy_constraint: 3.0e-4      # Table 5: β_init = 3e-4 (γ=.99)
-  policy_constraint_steps: 25    # S_β = 25
+  policy_constraint: 0.5      # Table 5: β_init = 3e-4
+  policy_constraint_steps: 25
   exploration_type: Ex2PSRO
   clear_trajectories: false
 
 psro:
   iterations: 30
   sims_per_entry: 200
-  training_steps: 10000          # match sac.total_steps
+  training_steps: 10000
   meta_strategy: prd_collab
   number_policies_selected: 1
   prd_iterations: 50000
   prd_gamma: 0.001
-  br_frequency: -1               # Ex2PSRO algorithm: first BR, rest SAC+KL
+  br_frequency: 1                
 rrd:
-  lambda_init: 0.2               # Table 5 Ex2 γ=.99
+  lambda_init: 0.2
   lambda_final: 0.0
   explore_init: 0.0
   explore_final: 0.0
   anneal_steps: 25
 
 buffer:
-  welfare_top_n: 100000          # Table 2: Max Trajectory Buffer = 100K
+  welfare_top_n: 100000
   max_buffer_size: 100000
-  bc_top_n: 100000               # paper: whole buffer for BC
+  bc_top_n: 100000
   seed_rollouts: 50000
   criterion: ex2psro
   normalize_method: "percentile"

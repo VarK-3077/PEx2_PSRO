@@ -24,7 +24,7 @@ sac:
   total_steps: 50000
   warmup_steps: 1000
   update_every: 1
-  opponent_epsilon: 0.2          # Opponent random action prob during SAC training
+  opponent_epsilon: 0.0          # Opponent random action prob during SAC training
   gro_alpha: 0.5
   num_envs: 64
   log_interval: 25000
@@ -37,8 +37,8 @@ consensus:
   bc_min_entropy: 0.2
   hidden_size: 64
   n_hidden: 2
-  policy_constraint: 0.5 
-  policy_constraint_steps: 30      # Match iterations
+  policy_constraint: 0.5
+  policy_constraint_steps: 25      # Match iterations
   exploration_type: Ex2PSRO
   clear_trajectories: false
 
@@ -50,8 +50,7 @@ psro:
   number_policies_selected: 1
   prd_iterations: 50000
   prd_gamma: 0.0
-  br_frequency: -1                  # BR first only, rest BC
-
+  br_frequency: -1
 rrd:
   lambda_init: 2.0
   lambda_final: 0.0

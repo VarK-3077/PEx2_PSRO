@@ -1,0 +1,73 @@
+# Harvest Dense — Ex²PSRO (asymmetric PSRO) reduced-scale config for server runs.
+# Scales paper's 2M→200K training steps (10x down). Mechanism intact; expected
+# to find higher-welfare equilibria than pure PSRO on the same scale.
+#
+# Hyperparams from paper Table 5 for Harvest-Dense: β_init=1e-2, λ=5 (Ex²PSRO).
+
+game:
+  name: harvest_dense
+  params: {}
+  n_players: 2
+  symmetric: false               # asymmetric PSRO (separate policy population per seat)
+  obs_type: observation          # 84-dim (4 channels × 3×7 view)
+
+sac:
+  hidden_sizes: [50, 50]         # Table 2: W=50, D=2
+  actor_lr: 3.0e-5
+  critic_lr: 1.0e-4
+  lr: 1.0e-4
+  gamma: 0.99
+  tau: 0.005
+  alpha: 0.03                    # Table 2: α=3e-2
+  batch_size: 64
+  buffer_size: 30000             # reduced from 100K → 30K
+  total_steps: 200000            # reduced from 2M → 200K
+  warmup_steps: 500
+  update_every: 2
+  num_envs: 32                   # reduced from 64 → 32
+  opponent_epsilon: 0.0
+  gro_alpha: 1.0                 # 1.0 = no GRO
+  log_interval: 50000
+
+consensus:
+  enabled: true
+  bc_lr: 3.0e-4
+  bc_epochs: 50
+  bc_batch_size: 256
+  bc_min_entropy: 0.2            # Table 2: Harvest threshold = 0.2
+  hidden_size: 50
+  n_hidden: 2
+  policy_constraint: 1.0e-2      # Table 5: β_init = 1e-2
+  policy_constraint_steps: 15    # anneal over 15 iters (paper S_β=25 for 30 iter run)
+  exploration_type: Ex2PSRO
+  clear_trajectories: false
+
+psro:
+  iterations: 20                 # reduced from 30 → 20
+  sims_per_entry: 20             # reduced from 50 → 20
+  training_steps: 200000
+  meta_strategy: prd_collab
+  number_policies_selected: 1
+  prd_iterations: 50000
+  prd_gamma: 0.0
+  br_frequency: -1               # paper's Alg 1: BR first, then SAC+KL consensus
+
+rrd:
+  lambda_init: 5.0               # Table 5: Ex²PSRO λ = 5 for Harvest-Dense
+  lambda_final: 0.0
+  explore_init: 0.0
+  explore_final: 0.0
+  anneal_steps: 15
+
+buffer:
+  welfare_top_n: 1000            # Table 2: max trajectory buffer = 1000
+  max_buffer_size: 1000
+  bc_top_n: 1000
+  seed_rollouts: 50              # 50 fast (~30s) vs 500 paper-faithful (~5min)
+  criterion: ex2psro
+  normalize_method: percentile
+  welfare_weighted_bc: false
+  bc_mode: shared
+
+seed: 1
+save_path: ./results/harvest_dense_fast
